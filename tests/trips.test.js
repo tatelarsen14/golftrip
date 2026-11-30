@@ -8,7 +8,6 @@ test('trips: unique ids, the newest is current and opens by default', () => {
   assert.equal(CURRENT_TRIP, TRIPS[0]);
   assert.equal(ACTIVE_TRIP, CURRENT_TRIP);
   assert.equal(TRIP_ID, 'turkey-2026');
-  assert.ok(!CURRENT_TRIP.LOCKED);
   assert.ok(TRIPS.find((t) => t.ID === 'wa-id-2026').LOCKED);
 });
 
@@ -109,4 +108,16 @@ test('Pre Turkey Classic: Saturday is Sixes, a new partner and game every 6 hole
   // A 12 gets 3 strokes on a 6-hole stretch.
   const withHcp = buildMatches(resolveConfig({ ...turkey.DEFAULT_CONFIG, hcp: { ...turkey.DEFAULT_HCP, jonah: 12 } }, {}));
   assert.deepEqual(withHcp.find((m) => m.roundId === 'coral' && m.game === 'bestball').strokes.jonah, [3, 4, 6]);
+});
+
+import { tripSummary } from '../js/history.js';
+
+test('Pre Turkey Classic: the saved scores reproduce the final, Jonah with 9 points', () => {
+  assert.ok(turkey.LOCKED);
+  const s = tripSummary(turkey, turkey.DEFAULT_CONFIG, turkey.SNAPSHOT.scores);
+  assert.ok(s.final);
+  assert.deepEqual(s.champion.players, ['jonah']);
+  assert.equal(s.champion.points, 9);
+  assert.equal(s.players.brody.points, 7.5);
+  assert.equal(s.players.brody.birdies, 5);
 });

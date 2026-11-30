@@ -93,7 +93,7 @@ new trip never touches an old one. `js/data.js` lists them, newest first; the
 first is the current trip and is what the plain link opens. Older trips open
 with `?trip=<id>` (the Trip tab lists them all under "All trips").
 
-- **Pre Turkey Classic** (`turkey-2026`, current): Tate, Garrett, Brody and
+- **Pre Turkey Classic** (`turkey-2026`, locked; Jonah won with 9 points): Tate, Garrett, Brody and
   Jonah at Coral Canyon (Sat Nov 21), Sky Mountain (Sun Nov 22) and Copper
   Rock (Mon Nov 23). Saturday is Sixes: partners rotate every 6 holes, and
   each stretch is a different 2 v 2 game (best ball, low / high ball where
@@ -111,6 +111,9 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
   $60 to the overall winner, $30 to the birdie board winner, paid by the
   rest equally (ties split), added to the settle-up once the trip is final.
 - **Buckle Up** (`wa-id-2026`): the WA / ID trip, `MODE: 'cup'`, locked.
+
+Both finished trips keep a `SNAPSHOT` of every score (`trips/*.snapshot.js`)
+for the History tab, so their records never depend on Firestore.
 
 To add a trip: copy a trip file, give it a new `ID`, and put it first in
 `TRIPS` in `js/data.js`. Set `LOCKED: true` on the old one when it's over.

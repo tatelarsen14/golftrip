@@ -9,8 +9,13 @@
 // stroke play nine: 3 points for 1st, 2 for 2nd, 1 for 3rd (ties split).
 
 export const ID = 'turkey-2026';
-export const LOCKED = false;
+// Finished and locked: the app shows it view-only, as it ended.
+export const LOCKED = true;
 export const MODE = 'solo';
+// How it ended, for the trip list.
+export const RESULT = 'Jonah won with 9 points';
+// Every score, for the History tab.
+export { SNAPSHOT } from './turkey-2026.snapshot.js';
 // Prize money on top of skins: the overall winner and the birdie board winner.
 export const PRIZES = { overall: 60, birdies: 30 };
 export const UI_KEY = `golftrip:ui:${ID}`;
