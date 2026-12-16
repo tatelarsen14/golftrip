@@ -4,7 +4,7 @@
 // happen. Everything is worked out with the same scoring as the Leaderboard.
 import {
   resolveConfig, buildMatches, computeMatch, computeStandings, computeSkins, rankTeams, soloTable,
-  holesOf, isScore, parFor, scoreMark,
+  holesOf, isScore, parFor, scoreMark, teamBallHoles,
 } from './scoring.js';
 
 const SKIN_STAKE = 5;
@@ -37,11 +37,14 @@ export function tripSummary(trip, config, scores) {
 
   // Rounds, birdies and aces from every score (the Captain Round counts too).
   for (const round of rounds) {
+    // Scramble holes are the pair's score, not the player's: left out, so a
+    // round with them never counts as a full individual round.
+    const team = teamBallHoles(round);
     const holes = holesOf(round);
     for (const id of ids) {
       const sc = scores[round.id]?.[id];
       if (!sc) continue;
-      const played = holes.filter((h) => isScore(sc[h]));
+      const played = holes.filter((h) => !team.has(h) && isScore(sc[h]));
       if (!played.length) continue;
       let birdies = 0;
       for (const h of played) {

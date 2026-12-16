@@ -40,6 +40,8 @@ export function groupRoster(group) {
 export function roundPoints(round) {
   if (round.format === 'match') return 6;
   if (round.format === 'nines') return 6;
+  // A 2 v 2 nine is a point per group; a singles nine a point per match.
+  if (round.format === 'games') return (round.games || []).reduce((a, g) => a + (g === 'singles' ? 4 : 2), 0);
   if (round.format === 'teamstroke') return TEAMSTROKE_POINTS + BIRDIE_POINTS;
   if (round.format === 'escalating') return 2 * (2 * POINTS.win + 2 * ESCALATING_BACK_POINTS);
   return 0;
@@ -163,6 +165,36 @@ export function buildMatches(config) {
       }));
       continue;
     }
+    if (round.format === 'games') {
+      // A team game every nine: 2 v 2 in each group (best ball, shamble, alt
+      // shot best ball, scramble, low / high), or singles.
+      round.groups.forEach((g, gi) => {
+        if (typeof g.a?.[0] !== 'string' || typeof g.b?.[0] !== 'string') return;
+        (round.games || []).forEach((game, ni) => {
+          const holes = [front, back][ni];
+          const nn = ni ? 'Back 9' : 'Front 9';
+          const base = { roundId: round.id, group: gi, nine: ni, holes };
+          if (game === 'singles') {
+            // Opponents swap at the turn when `swapBack` is set.
+            const swap = Boolean(ni && round.swapBack) !== Boolean(g.cross);
+            const pairs = swap ? [[0, 1], [1, 0]] : [[0, 0], [1, 1]];
+            pairs.forEach(([pa, pb], si) => matches.push({
+              ...base, id: `${round.id}-g${gi + 1}-n${ni + 1}-s${si + 1}`, type: 'singles', label: `Singles · ${nn}`,
+              sides: [{ team: 0, players: [g.a[pa]] }, { team: 1, players: [g.b[pb]] }],
+              strokes: matchStrokes(config, round.id, holes, [g.a[pa], g.b[pb]]),
+            }));
+            return;
+          }
+          matches.push({
+            ...base, id: `${round.id}-g${gi + 1}-n${ni + 1}-${game}`, type: 'bestball', game, label: `${GAME_LABELS[game]} · ${nn}`,
+            sides: [{ team: 0, players: [...g.a] }, { team: 1, players: [...g.b] }],
+            // A scramble pair plays one ball: no handicap strokes.
+            strokes: game === 'scramble' ? {} : matchStrokes(config, round.id, holes, [...g.a, ...g.b]),
+          });
+        });
+      });
+      continue;
+    }
     if (round.format !== 'match' && round.format !== 'escalating') continue;
     round.groups.forEach((g, gi) => {
       // Groups hold player ids once resolved; draft slots before that.
@@ -195,7 +227,20 @@ export function buildMatches(config) {
 
 // 2 v 2 games for a Sixes stretch: `bestball` (low ball), `lowhigh` (low ball
 // and high ball, a point each per hole), `aggregate` (both scores added).
-export const GAME_LABELS = { bestball: 'Best Ball', lowhigh: 'Low / High Ball', aggregate: 'Aggregate' };
+export const GAME_LABELS = {
+  bestball: 'Best Ball', lowhigh: 'Low / High Ball', aggregate: 'Aggregate',
+  // Buckle Up Cup 2027 (format 'games'): shamble and alt shot best ball score
+  // like best ball; a scramble pair enters one score (stored on both players).
+  shamble: 'Shamble', altbest: 'Alt Shot Best Ball', scramble: 'Scramble', singles: 'Singles',
+};
+
+// Holes played as a team ball (scramble): the score belongs to the pair, so
+// it's left out of skins, birdies and individual rounds.
+export function teamBallHoles(round) {
+  if (round?.format !== 'games') return new Set();
+  const [front, back] = halvesOf(round);
+  return new Set((round.games || []).flatMap((g, i) => (g === 'scramble' ? [front, back][i] : [])));
+}
 
 export function isScore(v) {
   return Number.isInteger(v) && v > 0;
@@ -452,6 +497,7 @@ export function birdieCounts(config, scores, playerIds) {
     for (const [pid, holes] of Object.entries(scores[round.id] || {})) {
       if (!counts[pid]) continue;
       for (const [hole, score] of Object.entries(holes)) {
+        if (teamBallHoles(round).has(Number(hole))) continue;
         const mark = scoreMark(score, parFor(config, round.id, hole));
         if (mark === 'birdie' || mark === 'eagle') counts[pid].birdies++;
       }
@@ -813,6 +859,7 @@ export function computeSkins(config, scores, playerIds, stake = 5) {
     for (const hole of holesOf(round)) {
       const par = parFor(config, round.id, hole);
       if (round.skins === 'par3' && par !== 3) continue;
+      if (teamBallHoles(round).has(hole)) continue;
       const vals = playerIds.map((p) => scores[round.id]?.[p]?.[hole]);
       const row = { roundId: round.id, hole, par, winner: null, score: null, tied: [], waiting: [] };
       holes.push(row);

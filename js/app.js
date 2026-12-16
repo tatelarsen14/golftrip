@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Nov 30 · Final';
+const APP_VERSION = 'Dec 16 · Cup 2027';
 const app = document.getElementById('app');
 
 let store;
@@ -171,6 +171,7 @@ function formatLabel(round) {
   const first = round.groups?.[0]?.nines?.[0];
   if (round.format === 'nines' && first?.from) return 'Sixes';
   if (round.format === 'nines' && first?.full) return 'Stroke play';
+  if (round.format === 'games') return [...new Set(round.games)].map((g) => GAME_LABELS[g]).join(' / ');
   return FORMAT_LABELS[round.format] || '';
 }
 
@@ -334,7 +335,35 @@ function tiePanel(config, title, sub, ties, stage, ranked) {
 }
 
 // How the tournament works, for the Format dropdown on the Leaderboard.
+// What each team game is, for the Format panel.
+const GAME_HELP = {
+  bestball: 'everyone plays their own ball; the lower score on each side counts.',
+  shamble: 'pick the best drive, then everyone plays their own ball in; the lower score counts.',
+  altbest: 'both partners tee off and alternate shots on both balls, so you play every shot of the hole; the lower of your two balls counts. Enter each ball under whoever teed it off.',
+  scramble: '2 v 2, each pair plays one ball: both hit, pick the best, both hit from there. One score for the pair.',
+  lowhigh: '2 points a hole: one for the better low score, one for the better high score. Win more of them to win the hole.',
+  aggregate: 'both partners\' scores are added together.',
+  singles: '1 v 1 match play.',
+};
+
+function gamesFormatInfo(config) {
+  const rounds = enabledRounds(config);
+  const total = rounds.reduce((a, r) => a + roundPoints(r), 0);
+  const capt = rounds.find((r) => r.format === 'stroke');
+  const games = [...new Set(rounds.filter((r) => r.format === 'games').flatMap((r) => r.games))];
+  return `<div class="info-panel">
+    ${capt ? `<p><b>${dayName(capt)} · Captain Round.</b> ${holesOf(capt).length} holes of stroke play at ${esc(capt.course)}, no points.
+      The two low scores are the captains and draft the two teams of 4 right here: low score picks first, then they alternate.</p>` : ''}
+    <p><b>Then every nine is a team game.</b> Two groups of 4, two players from each team in each group, and you partner each teammate once.</p>
+    <ul>${rounds.filter((r) => r.format === 'games').map((r) => `<li><b>${dayName(r)} · ${esc(r.course)}:</b>
+      front ${GAME_LABELS[r.games[0]].toLowerCase()}, back ${GAME_LABELS[r.games[1]].toLowerCase()}${r.swapBack ? ' (opponents swap at the turn)' : ''}.</li>`).join('')}</ul>
+    <ul>${games.map((g) => `<li><b>${GAME_LABELS[g]}:</b> ${GAME_HELP[g] || ''}</li>`).join('')}</ul>
+    <p><b>Points:</b> win = 1, halve = ½. A 2 v 2 nine is a point per group; a singles nine a point per match. ${total} points in all, so ${fmtHalf(total / 2 + 0.5)} wins the Cup.</p>
+  </div>`;
+}
+
 function formatInfo(config) {
+  if (enabledRounds(config).some((r) => r.format === 'games')) return gamesFormatInfo(config);
   const total = enabledRounds(config).reduce((a, r) => a + roundPoints(r), 0) + bonusPoints(config, store.scores);
   return `<div class="info-panel">
     <p><b>Friday · Captain Round.</b> Stroke play at Indian Canyon, no points or skins. The two low scores are the captains
@@ -491,7 +520,7 @@ function yourMatchCard(config, standings) {
   if (gi >= 0 && next.format === 'stroke') {
     const others = next.groups[gi].players.filter((p) => p !== me).map((p) => esc(playerName(p)));
     sub = `${next.tees?.[gi] ? `${esc(next.tees[gi])} · ` : ''}${SOLO ? `Stroke play with ${others.join(', ').replace(/, ([^,]*)$/, ' & $1')}`
-      : `Captain Round with ${others.join(' & ')} · low 2 are captains`}`;
+      : `Captain Round with ${others.join(', ').replace(/, ([^,]*)$/, ' & $1')} · low 2 are captains`}`;
   } else if (gi >= 0 && next.format === 'nines') {
     sub = `${esc(next.tees?.[gi] || '')} · ${nineLine(next.groups[gi].nines[0], me, 'Front 9')}`;
   } else if (gi >= 0) {
@@ -501,6 +530,11 @@ function yourMatchCard(config, standings) {
     const tee = esc(next.tees?.[gi] || '');
     if (next.format === 'match') {
       sub = `${tee} · Best ball with ${esc(playerName(mine.find((p) => p !== me)))} vs ${opp.map((p) => esc(playerName(p))).join(' & ')}`;
+    } else if (next.format === 'games') {
+      const game = next.games[0];
+      const i = mine.indexOf(me);
+      sub = game === 'singles' ? `${tee} · Front 9 singles vs ${esc(playerName(opp[g.cross ? 1 - i : i]))}`
+        : `${tee} · Front 9 ${GAME_LABELS[game].toLowerCase()} with ${esc(playerName(mine.find((p) => p !== me)))} vs ${opp.map((p) => esc(playerName(p))).join(' & ')}`;
     } else if (next.format === 'escalating') {
       const i = mine.indexOf(me);
       sub = `${tee} · Front 9 vs ${esc(playerName(opp[i]))}, back 9 vs ${esc(playerName(opp[1 - i]))}`;
@@ -560,7 +594,7 @@ function todayMatchCard(config, standings, round, me) {
   if (current) {
     return `<div class="yours bc-wrap">
       <div class="bc-top"><span>Your match · ${roundDay(round)}</span><span class="yours-tee">${current.result.played ? esc(round.course) : `Tee time ${esc(tee || '')}`}</span></div>
-      <div class="yours-body">${(round.format === 'nines' ? mine.filter((m) => m.match.nine === current.match.nine) : [current])
+      <div class="yours-body">${(round.format === 'nines' || round.format === 'games' ? mine.filter((m) => m.match.nine === current.match.nine) : [current])
         .map((m) => broadcastCard(config, m.match, m.result)).join('')}</div>
       ${go}
     </div>`;
@@ -1171,7 +1205,8 @@ function renderStrokeOnlyBoard() {
 
 // One line on how a trip ended, for the Final strip and the trip list.
 function tripResult(trip, config, scores) {
-  if (trip !== ACTIVE_TRIP) return trip.RESULT || '';
+  // A finished trip's result is fixed; otherwise it's worked out from the live scores.
+  if (trip !== ACTIVE_TRIP || (trip.LOCKED && trip.RESULT)) return trip.RESULT || '';
   if (SOLO && enabledRounds(config).some((r) => r.format === 'nines')) {
     const t = soloPoints(config, scores);
     if (!tripFinal(config, scores) || !t[0]) return 'This trip is over';
@@ -1632,6 +1667,10 @@ function segmentLabel(round, hole) {
   const isFront = front.includes(hole);
   if (round.format === 'stroke') return ['Stroke play', SOLO ? 'Stroke play' : 'Captain Round'];
   if (round.format === 'teamstroke') return ['Team stroke', 'Team stroke play'];
+  if (round.format === 'games') {
+    const game = round.games[isFront ? 0 : 1];
+    return [GAME_LABELS[game], `${GAME_LABELS[game]} · ${isFront ? 'Front' : 'Back'} 9`];
+  }
   if (round.format === 'nines' && round.groups[0]?.nines?.[0]?.full) return ['Stroke play', `${holesOf(round).length}-hole stroke play`];
   const six = round.format === 'nines' && round.groups[0]?.nines?.find((n) => n.from && hole >= n.from && hole <= n.to);
   if (six) return [GAME_LABELS[six.game], `Holes ${six.from}–${six.to} · ${GAME_LABELS[six.game]}`];
@@ -1691,7 +1730,11 @@ function renderEntry() {
   const strokeNote = getsStroke.size
     ? `<div class="stroke-note">${strokeDot} Stroke hole: <b>${[...getsStroke].map((pid) => esc(playerName(pid))).join(' & ')}</b> ${getsStroke.size > 1 ? 'get' : 'gets'} a stroke</div>`
     : off.length ? `<div class="stroke-note">${strokeDot} <b>${off.map((pid) => esc(playerName(pid))).join(' & ')}</b>: ${TEAMSTROKE_STROKES} strokes already off ${off.length > 1 ? 'their totals' : 'his total'}. No stroke holes here.</div>` : '';
-  const rows = players.map((p) => {
+  // A scramble nine: one row per pair, and a tap scores both partners.
+  const scramblePairs = segmentMatches.filter((m) => m.game === 'scramble').flatMap((m) => m.sides.map((sd) => ({ team: sd.team, ids: sd.players })));
+  const entryRows = scramblePairs.length ? scramblePairs.map((sp) => ({ id: sp.ids[0], team: sp.team, mate: sp.ids[1], label: sp.ids.map(playerName).join(' & ') }))
+    : players.map((p) => ({ ...p, label: playerName(p.id) }));
+  const rows = entryRows.map((p) => {
     const v = roundScores[p.id]?.[hole];
     const done = all.filter((h) => roundScores[p.id]?.[h]);
     const total = done.reduce((a, h) => a + roundScores[p.id][h], 0);
@@ -1699,12 +1742,12 @@ function renderEntry() {
     // One tap per score: eagle through triple bogey (the max). Tap the
     // selected number again to clear it.
     const quick = canScore && par ? `<div class="quick" style="--n:${scoreChoices(par).length}">${scoreChoices(par).map((n) => `
-      <button class="q ${v === n ? 'on' : ''}" data-action="set-score" data-player="${p.id}" data-value="${n}">
+      <button class="q ${v === n ? 'on' : ''}" data-action="set-score" data-player="${p.id}"${p.mate ? ` data-pair="${p.mate}"` : ''} data-value="${n}">
         <span class="qn ${scoreMark(n, par)}">${n}</span><small>${scoreName(n, par)}</small></button>`).join('')}</div>` : '';
     return `<div class="entry-row">
       <div class="entry-top">
         ${teamDot(p.team)}
-        <div class="entry-name">${esc(playerName(p.id))}${getsStroke.has(p.id) ? ` <span class="stk-tag">${strokeDot} Stroke${v ? ` · net ${v - 1}` : ''}</span>` : ''}${bStreak(p.id)}<small>${total ? `${total} · ${fmtToPar(toPar)}` : ''}</small></div>
+        <div class="entry-name">${esc(p.label)}${getsStroke.has(p.id) ? ` <span class="stk-tag">${strokeDot} Stroke${v ? ` · net ${v - 1}` : ''}</span>` : ''}${bStreak(p.id)}<small>${total ? `${total} · ${fmtToPar(toPar)}` : ''}</small></div>
         <div class="stepper"><output class="${v ? '' : 'blank'}">${v ? marked(v, par) : '–'}</output></div>
       </div>
       ${quick}
@@ -2054,6 +2097,9 @@ function renderSetup() {
       } else if (r.format === 'escalating') {
         detail = `<div class="singles-line">${tuePairs.length === 4 ? `Matchups set: <b>${tuePairs.map(([x, y]) => `${name(x)} v ${name(y)}`).join(', ')}</b>
           <button class="link" data-action="tue-reset">Reset</button>` : resolved.needsPicks ? (config.tueDraft?.started ? 'Matchup draft is live.' : 'Ready: start the matchups from the Leaderboard.') : 'Set by the captains Monday night.'}</div>`;
+      } else if (r.format === 'games' && !resolved.pending) {
+        detail = resolved.groups.map((g, gi) => `<div class="singles-line">Group ${gi + 1}: <b>${g.a.map(name).join(' & ')}</b> v <b>${g.b.map(name).join(' & ')}</b>
+          · ${r.games.map((x) => GAME_LABELS[x].toLowerCase()).join(', then ')}</div>`).join('');
       } else if (r.format === 'teamstroke') {
         detail = `<div class="singles-line">Team stroke play (net), ${TEAMSTROKE_POINTS} pts, plus ${BIRDIE_POINTS} for most birdies. Groups are Gamble Sands' groups.</div>`;
       } else if (r.format === 'nines') {
@@ -3459,6 +3505,7 @@ app.addEventListener('click', async (e) => {
     case 'set-score': {
       if (!isPlayer()) return;
       const pid = el.dataset.player;
+      const mate = el.dataset.pair; // scramble: the same score goes on both partners
       const value = Number(el.dataset.value);
       const cur = store.scores[round.id]?.[pid]?.[ui.hole];
       const before = groupHoleComplete(round, ui.hole);
@@ -3466,9 +3513,11 @@ app.addEventListener('click', async (e) => {
         clearTimeout(advanceTimer);
         advancePending = null;
         store.setScore(round.id, pid, ui.hole, null).catch(showError);
+        if (mate) store.setScore(round.id, mate, ui.hole, null).catch(showError);
         return;
       }
       store.setScore(round.id, pid, ui.hole, value).catch(showError);
+      if (mate) store.setScore(round.id, mate, ui.hole, value).catch(showError);
       scheduleAdvance(round, before);
       return;
     }

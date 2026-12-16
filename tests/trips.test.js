@@ -7,7 +7,7 @@ test('trips: unique ids, the newest is current and opens by default', () => {
   assert.equal(new Set(TRIPS.map((t) => t.ID)).size, TRIPS.length);
   assert.equal(CURRENT_TRIP, TRIPS[0]);
   assert.equal(ACTIVE_TRIP, CURRENT_TRIP);
-  assert.equal(TRIP_ID, 'turkey-2026');
+  assert.equal(TRIP_ID, 'buckle-up-2027');
   assert.ok(TRIPS.find((t) => t.ID === 'wa-id-2026').LOCKED);
 });
 
@@ -120,4 +120,44 @@ test('Pre Turkey Classic: the saved scores reproduce the final, Jonah with 9 poi
   assert.equal(s.champion.points, 9);
   assert.equal(s.players.brody.points, 7.5);
   assert.equal(s.players.brody.birdies, 5);
+});
+
+import { roundPoints, computeSkins, birdieCounts } from '../js/scoring.js';
+const cup27 = TRIPS.find((x) => x.ID === 'buckle-up-2027');
+// After the draft: Team 0 = tate (captain), jonah, sam, josh; Team 1 = brody, garrett, skyler, jp.
+const drafted = () => ({
+  ...structuredClone(cup27.DEFAULT_CONFIG),
+  teams: [{ name: 'A', players: ['tate', 'jonah', 'sam', 'josh'] }, { name: 'B', players: ['brody', 'garrett', 'skyler', 'jp'] }],
+});
+
+test('Buckle Up Cup 2027: a team game every nine, 20 points, everyone partners each teammate once', () => {
+  const r = resolveConfig(drafted(), {});
+  const ms = buildMatches(r);
+  assert.equal(ms.length, 20);
+  assert.equal(r.rounds.reduce((a, x) => a + (x.enabled ? roundPoints(x) : 0), 0), 20);
+  assert.deepEqual(['fri', 'sat', 'sun'].map((d) => ms.filter((m) => m.roundId === d).map((m) => m.game)),
+    [['bestball', 'shamble', 'bestball', 'shamble'], ['scramble', 'altbest', 'scramble', 'altbest'], ['shamble', 'lowhigh', 'shamble', 'lowhigh']]);
+  const pairs = ms.filter((m) => m.roundId !== 'mon' && m.nine === 0).flatMap((m) => m.sides.map((s) => pairKey(...s.players)));
+  assert.equal(new Set(pairs).size, 12); // 6 pairs per team, all different
+  // Monday singles: opponents swap at the turn.
+  const mon = ms.filter((m) => m.roundId === 'mon' && m.group === 0).map((m) => `${m.sides[0].players[0]} v ${m.sides[1].players[0]}`);
+  assert.deepEqual(mon, ['tate v brody', 'jonah v garrett', 'tate v garrett', 'jonah v brody']);
+});
+
+test('Buckle Up Cup 2027: a scramble pair scores once, and those holes stay out of skins and birdies', () => {
+  const cfg = drafted();
+  const r = resolveConfig(cfg, {});
+  const sat = buildMatches(r).find((m) => m.roundId === 'sat' && m.game === 'scramble' && m.group === 0);
+  const [a, b] = sat.sides.map((s) => s.players);
+  const pars = cup27.DEFAULT_CONFIG.pars.sat;
+  const sc = { sat: {} };
+  // Pair a birdies hole 1 (same score on both partners, as the app enters it); otherwise par.
+  for (const p of [...a, ...b]) sc.sat[p] = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9].map((h) => [h, pars[h] - (a.includes(p) && h === 1 ? 1 : 0)]));
+  const res = computeMatch(sat, sc.sat);
+  assert.equal(res.status, 'Won 1 UP');
+  assert.equal(res.leader, 0);
+  assert.deepEqual(sat.strokes, {});
+  const ids = cup27.PLAYERS.map((p) => p.id);
+  assert.ok(computeSkins(r, sc, ids).holes.every((h) => h.roundId !== 'sat' || h.hole > 9));
+  assert.equal(birdieCounts(r, sc, ids)[a[0]].birdies, 0);
 });

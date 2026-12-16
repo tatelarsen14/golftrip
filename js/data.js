@@ -2,10 +2,11 @@
 // file under trips/ and its own Firestore slot (trips/{ID}), so a new trip
 // never touches an old one. The app shows the current trip unless the link
 // asks for another with ?trip=<id>.
+import * as buckleUp2027 from './trips/buckle-up-2027.js';
 import * as turkey2026 from './trips/turkey-2026.js';
 import * as waId2026 from './trips/wa-id-2026.js';
 
-export const TRIPS = [turkey2026, waId2026];
+export const TRIPS = [buckleUp2027, turkey2026, waId2026];
 export const CURRENT_TRIP = TRIPS[0];
 
 const wanted = new URLSearchParams(globalThis.location?.search || '').get('trip');
