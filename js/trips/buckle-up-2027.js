@@ -4,11 +4,12 @@
 // of 4 with two players from each team in each group:
 //   Fri  Sand Hollow     front: best ball           back: shamble
 //   Sat  Dixie Red Hills front: scramble (2 v 2)    back: alt shot best ball
-//   Sun  Sky Mountain    front: shamble             back: low / high ball (TBD)
+//   Sun  Sky Mountain    front: shamble             back: TBD
 //   Mon  Copper Rock     front: singles             back: singles (opponents swap)
 // A 2 v 2 nine is 1 point per group; a singles nine 1 per match.
 // Draft: who plays where comes from draft slots (0 = captain, then picks).
-// Not set yet: the players (the Buckle Up 8 for now), tee times, Sunday's back 9.
+// Not set yet: the players (the Buckle Up 8 for now), tee times, Sunday's back 9
+// ('tbd': no match, no points until it's picked), Sand Hollow's pars.
 
 export const ID = 'buckle-up-2027';
 export const LOCKED = false;
@@ -82,7 +83,7 @@ export const DEFAULT_CONFIG = {
     },
     { id: 'fri', tees: ['TBD', 'TBD'], date: '2027-01-15', day: 'Fri Jan 15', course: 'Sand Hollow', enabled: true, format: 'games', games: ['bestball', 'shamble'], skins: 'par3', groups: ROTATION.fri },
     { id: 'sat', tees: ['TBD', 'TBD'], date: '2027-01-16', day: 'Sat Jan 16', course: 'Dixie Red Hills', enabled: true, format: 'games', games: ['scramble', 'altbest'], skins: 'par3', groups: ROTATION.sat },
-    { id: 'sun', tees: ['TBD', 'TBD'], date: '2027-01-17', day: 'Sun Jan 17', course: 'Sky Mountain', enabled: true, format: 'games', games: ['shamble', 'lowhigh'], skins: 'par3', groups: ROTATION.sun },
+    { id: 'sun', tees: ['TBD', 'TBD'], date: '2027-01-17', day: 'Sun Jan 17', course: 'Sky Mountain', enabled: true, format: 'games', games: ['shamble', 'tbd'], skins: 'par3', groups: ROTATION.sun },
     { id: 'mon', tees: ['TBD', 'TBD'], date: '2027-01-18', day: 'Mon Jan 18', course: 'Copper Rock', enabled: true, format: 'games', games: ['singles', 'singles'], swapBack: true, skins: 'par3', groups: ROTATION.mon },
   ],
   pars: {
@@ -114,7 +115,7 @@ export const ITINERARY = [
   },
   {
     day: 'Sunday', date: 'Jan 17', title: 'Sky Mountain',
-    items: [{ icon: '⛳', text: '18 holes', sub: 'Front: shamble · Back: low / high ball (TBD)' }],
+    items: [{ icon: '⛳', text: '18 holes', sub: 'Front: shamble · Back: TBD' }],
   },
   {
     day: 'Monday', date: 'Jan 18', title: 'Copper Rock',

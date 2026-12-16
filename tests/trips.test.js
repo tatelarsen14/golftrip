@@ -130,13 +130,13 @@ const drafted = () => ({
   teams: [{ name: 'A', players: ['tate', 'jonah', 'sam', 'josh'] }, { name: 'B', players: ['brody', 'garrett', 'skyler', 'jp'] }],
 });
 
-test('Buckle Up Cup 2027: a team game every nine, 20 points, everyone partners each teammate once', () => {
+test('Buckle Up Cup 2027: a team game every nine, 18 points so far, everyone partners each teammate once', () => {
   const r = resolveConfig(drafted(), {});
   const ms = buildMatches(r);
-  assert.equal(ms.length, 20);
-  assert.equal(r.rounds.reduce((a, x) => a + (x.enabled ? roundPoints(x) : 0), 0), 20);
+  assert.equal(ms.length, 18); // Sunday's back 9 is still TBD
+  assert.equal(r.rounds.reduce((a, x) => a + (x.enabled ? roundPoints(x) : 0), 0), 18);
   assert.deepEqual(['fri', 'sat', 'sun'].map((d) => ms.filter((m) => m.roundId === d).map((m) => m.game)),
-    [['bestball', 'shamble', 'bestball', 'shamble'], ['scramble', 'altbest', 'scramble', 'altbest'], ['shamble', 'lowhigh', 'shamble', 'lowhigh']]);
+    [['bestball', 'shamble', 'bestball', 'shamble'], ['scramble', 'altbest', 'scramble', 'altbest'], ['shamble', 'shamble']]);
   const pairs = ms.filter((m) => m.roundId !== 'mon' && m.nine === 0).flatMap((m) => m.sides.map((s) => pairKey(...s.players)));
   assert.equal(new Set(pairs).size, 12); // 6 pairs per team, all different
   // Monday singles: opponents swap at the turn.

@@ -344,7 +344,10 @@ const GAME_HELP = {
   lowhigh: '2 points a hole: one for the better low score, one for the better high score. Win more of them to win the hole.',
   aggregate: 'both partners\' scores are added together.',
   singles: '1 v 1 match play.',
+  tbd: 'still to be decided. No points until it is.',
 };
+
+const gameWord = (g) => (g === 'tbd' ? 'TBD' : GAME_LABELS[g].toLowerCase());
 
 function gamesFormatInfo(config) {
   const rounds = enabledRounds(config);
@@ -356,7 +359,7 @@ function gamesFormatInfo(config) {
       The two low scores are the captains and draft the two teams of 4 right here: low score picks first, then they alternate.</p>` : ''}
     <p><b>Then every nine is a team game.</b> Two groups of 4, two players from each team in each group, and you partner each teammate once.</p>
     <ul>${rounds.filter((r) => r.format === 'games').map((r) => `<li><b>${dayName(r)} · ${esc(r.course)}:</b>
-      front ${GAME_LABELS[r.games[0]].toLowerCase()}, back ${GAME_LABELS[r.games[1]].toLowerCase()}${r.swapBack ? ' (opponents swap at the turn)' : ''}.</li>`).join('')}</ul>
+      front ${gameWord(r.games[0])}, back ${gameWord(r.games[1])}${r.swapBack ? ' (opponents swap at the turn)' : ''}.</li>`).join('')}</ul>
     <ul>${games.map((g) => `<li><b>${GAME_LABELS[g]}:</b> ${GAME_HELP[g] || ''}</li>`).join('')}</ul>
     <p><b>Points:</b> win = 1, halve = ½. A 2 v 2 nine is a point per group; a singles nine a point per match. ${total} points in all, so ${fmtHalf(total / 2 + 0.5)} wins the Cup.</p>
   </div>`;

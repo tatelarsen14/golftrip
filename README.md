@@ -98,9 +98,9 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
   the Sand Hollow Links picks the captains, who draft the teams. Then `MODE:
   'cup'` with format `games`, a team game every nine: Fri Sand Hollow best ball
   / shamble, Sat Dixie Red Hills (9 holes twice) scramble / alt shot best ball,
-  Sun Sky Mountain shamble / low-high (TBD), Mon Copper Rock singles with
+  Sun Sky Mountain shamble / TBD, Mon Copper Rock singles with
   opponents swapping at the turn. A 2 v 2 nine is a point per group, singles a
-  point per match: 20 in all. A scramble pair enters one score (saved on both
+  point per match: 18 in all until Sunday's back 9 is picked. A scramble pair enters one score (saved on both
   partners), and those holes stay out of skins, birdies and individual records.
   Still to set: players (the Buckle Up 8 for now), tee times, Sand Hollow's
   per-hole pars, Sunday's back 9.

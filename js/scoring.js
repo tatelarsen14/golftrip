@@ -41,7 +41,7 @@ export function roundPoints(round) {
   if (round.format === 'match') return 6;
   if (round.format === 'nines') return 6;
   // A 2 v 2 nine is a point per group; a singles nine a point per match.
-  if (round.format === 'games') return (round.games || []).reduce((a, g) => a + (g === 'singles' ? 4 : 2), 0);
+  if (round.format === 'games') return (round.games || []).reduce((a, g) => a + (g === 'singles' ? 4 : g === 'tbd' ? 0 : 2), 0);
   if (round.format === 'teamstroke') return TEAMSTROKE_POINTS + BIRDIE_POINTS;
   if (round.format === 'escalating') return 2 * (2 * POINTS.win + 2 * ESCALATING_BACK_POINTS);
   return 0;
@@ -174,6 +174,7 @@ export function buildMatches(config) {
           const holes = [front, back][ni];
           const nn = ni ? 'Back 9' : 'Front 9';
           const base = { roundId: round.id, group: gi, nine: ni, holes };
+          if (game === 'tbd') return;
           if (game === 'singles') {
             // Opponents swap at the turn when `swapBack` is set.
             const swap = Boolean(ni && round.swapBack) !== Boolean(g.cross);
@@ -232,6 +233,7 @@ export const GAME_LABELS = {
   // Buckle Up Cup 2027 (format 'games'): shamble and alt shot best ball score
   // like best ball; a scramble pair enters one score (stored on both players).
   shamble: 'Shamble', altbest: 'Alt Shot Best Ball', scramble: 'Scramble', singles: 'Singles',
+  tbd: 'TBD', // a nine whose game isn't picked yet: no match, no points
 };
 
 // Holes played as a team ball (scramble): the score belongs to the pair, so
