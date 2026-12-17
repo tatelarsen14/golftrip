@@ -1,5 +1,5 @@
 import { createStore, withDefaults, MAX_VIDEO_MB } from './store.js';
-import { tripSummary, allTime, headToHead as careerH2H } from './history.js';
+import { tripSummary, allTime, headToHead as careerH2H, oddsBoard, scorePicks } from './history.js';
 import {
   PLAYERS, TEAM_COLORS, TRIP, ITINERARY, FLIGHTS, HOLE_HANDICAPS, TRIPS, CURRENT_TRIP, ACTIVE_TRIP, IS_CURRENT_TRIP,
   TRIP_MODE, TRIP_FEED, TRIP_PRIZES, UI_KEY, SEEN_KEY, tripHref,
@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 17 · Cards';
+const APP_VERSION = 'Dec 17 · Picks';
 const app = document.getElementById('app');
 
 let store;
@@ -1357,6 +1357,7 @@ function renderBoard() {
     ${recapBanner()}
     ${champBanner}
     ${yourMatchCard(config, standings)}
+    ${funCards(config)}
     ${feature}
     <section>
       <div class="cup">
@@ -1381,10 +1382,10 @@ function renderBoard() {
       ${roundChips(round?.id)}
       ${matchesHtml}
     </section>
-    <section>
+    ${rounds.some((r) => r.skins) ? `<section>
       <h2>Skins 💰</h2>
       ${skinsCard(config)}
-    </section>
+    </section>` : ''}
     <section>
       <h2>Birdie Board 🐦</h2>
       ${birdieBoard(config, birdies)}
@@ -1538,7 +1539,7 @@ function recapCard(date) {
     results += `<div class="rc-sec"><div class="rc-h">Stars of the day</div><div class="rc-stars">
       ${low !== null ? star('Low round', low, lowWho.map(name).join(', ')) : ''}
       ${star('Birdies 🐦', birdTotal, birdTotal ? birdList : 'None. Ice cold 🥶', 'red')}
-      ${star('Skins 💰', `${skinsWon.length} won`, skinsWon.length ? `${skinsWon.slice(0, 4).map((h) => `${name(h.winner)} #${h.hole}`).join(' · ')} · $${SKIN_STAKE * (ids.length - 1)} each` : 'All pushed')}
+      ${!todays.some((r) => r.skins) ? '' : star('Skins 💰', `${skinsWon.length} won`, skinsWon.length ? `${skinsWon.slice(0, 4).map((h) => `${name(h.winner)} #${h.hole}`).join(' · ')} · $${SKIN_STAKE * (ids.length - 1)} each` : 'All pushed')}
       ${fourth}
     </div></div>`;
   }
@@ -2018,6 +2019,134 @@ function renderHistory() {
     <section><h2>Records</h2>${records}</section>
     ${courses.length ? `<section><h2>Course records</h2><div class="card">${courses.map(([c, r]) => `
       <div class="kv"><span>${esc(c)}</span><b>${r.gross} <small>${name(r.player)} · ${r.year}</small></b></div>`).join('')}</div></section>` : ''}`;
+}
+
+// ---------- Before the trip: the picks contest and the sportsbook ----------
+
+const PICK_CATS = [
+  ['captains', '🎖️ The two captains', 'Low two in the Captain Round. 1 pt each.'],
+  ['champ', '🏆 A Cup winner', 'Pick a player: right if his team wins the Cup. 1 pt.'],
+  ['mvp', '⭐ MVP', 'Most points over the trip. 2 pts.'],
+  ['birdies', '🐦 Birdie leader', 'Most birdies (scramble holes don\'t count). 2 pts.'],
+];
+
+// Picks lock when the first round's day comes or the first score is in.
+function picksLocked(config) {
+  const first = enabledRounds(config)[0];
+  return locked() || (first && todayStr() >= first.date) || Object.keys(store.scores || {}).length > 0;
+}
+
+// What actually happened, as far as it's known (ties all count).
+function pickResults(config) {
+  const { scores } = store;
+  const out = { captains: null, champ: null, mvp: null, birdies: null };
+  if (draft.captains && draft.cr?.allDone) out.captains = [...draft.captains];
+  if (!tripFinal(config, scores)) return out;
+  const scoring = enabledRounds(config).filter((r) => r.format !== 'stroke').map((r) => r.id);
+  const top = rankTeams(config, scores, scoring, 'final').ranked[0];
+  if (top && !top.unresolved) out.champ = [...config.teams[top.idx].players];
+  const st = computeStandings(config, scores);
+  const best = Math.max(...Object.values(st.players).map((p) => p.points));
+  out.mvp = Object.values(st.players).filter((p) => p.points === best).map((p) => p.id);
+  const b = birdieCounts(config, scores, PLAYER_IDS);
+  const most = Math.max(...PLAYER_IDS.map((p) => b[p].birdies));
+  out.birdies = PLAYER_IDS.filter((p) => b[p].birdies === most);
+  return out;
+}
+
+// On the Leaderboard before and during the trip: links to both.
+function funCards(config) {
+  if (SOLO || !TRIPS.some((t) => t !== ACTIVE_TRIP && t.SNAPSHOT)) return '';
+  const picks = store.config.picks || {};
+  const inCount = PLAYER_IDS.filter((p) => picks[p]?.at).length;
+  const lockedNow = picksLocked(config);
+  const first = enabledRounds(config)[0];
+  const mine = ui.me && picks[ui.me]?.at;
+  const pickLine = lockedNow ? 'Locked · see everyone\'s picks'
+    : `${inCount} of ${PLAYER_IDS.length} in${isPlayer() ? (mine ? ' · yours is in ✓' : ' · make yours') : ''} · locks ${first ? esc(first.day.split(' ').slice(1).join(' ')) : ''}`;
+  return `<div class="fun-row">
+    <button class="card fun-card" data-action="tab" data-tab="picks"><b>🔮 Picks</b><span>${pickLine}</span></button>
+    <button class="card fun-card" data-action="tab" data-tab="odds"><b>🎲 Sportsbook</b><span>Odds from History</span></button>
+  </div>`;
+}
+
+const backToBoard = '<button class="link fun-back" data-action="tab" data-tab="board">← Leaderboard</button>';
+
+function renderPicks() {
+  const config = view;
+  const picks = store.config.picks || {};
+  const lockedNow = picksLocked(config);
+  const me = isPlayer() ? ui.me : null;
+  const mine = (me && picks[me]) || {};
+  const chip = (cat, pid) => {
+    const on = cat === 'captains' ? (mine.captains || []).includes(pid) : mine[cat] === pid;
+    return `<button class="player-chip ${on ? 'picked' : ''}" data-action="pick-set" data-cat="${cat}" data-player="${pid}" ${lockedNow ? 'disabled' : ''}>${esc(playerName(pid))}</button>`;
+  };
+  let body;
+  if (!lockedNow) {
+    const done = PLAYER_IDS.filter((p) => picks[p]?.at);
+    const form = me ? PICK_CATS.map(([cat, title, help]) => `<div class="card pick-cat">
+        <div class="pick-title">${title}</div><p class="muted">${help}</p>
+        <div class="cap-grid">${PLAYER_IDS.map((p) => chip(cat, p)).join('')}</div>
+      </div>`).join('')
+      : '<div class="card"><p class="muted">Pick your name (top right) to make your picks.</p></div>';
+    body = `<p class="note">Everyone's picks stay hidden until ${esc(enabledRounds(config)[0]?.day || 'the first round')}. Tap to pick; you can change them until then.
+      Best predictor takes the Nostradamus title.</p>
+      ${form}
+      <div class="card"><div class="pick-title">Who's in</div>
+        ${PLAYER_IDS.map((p) => `<div class="kv"><span>${esc(playerName(p))}</span><b>${done.includes(p) ? '✓ In' : '<span class="muted">Waiting</span>'}</b></div>`).join('')}</div>`;
+  } else {
+    const actual = pickResults(config);
+    const scored = scorePicks(picks, actual);
+    const anyDecided = Object.values(actual).some(Boolean);
+    const name = (p) => esc(playerName(p));
+    const mark = (cat, p) => (actual[cat] ? (actual[cat].includes(p) ? '<b class="pk-hit">✓</b>' : '<span class="pk-miss">✗</span>') : '');
+    const rows = PLAYER_IDS.filter((p) => picks[p]?.at).map((p) => {
+      const pk = picks[p];
+      const s = scored.find((x) => x.id === p);
+      return `<div class="card pick-sheet">
+        <div class="pick-title">${name(p)}${anyDecided ? ` <span class="pk-pts">${s.pts} pt${s.pts === 1 ? '' : 's'}</span>` : ''}</div>
+        <div class="kv"><span>Captains</span><b>${(pk.captains || []).map((c) => `${name(c)} ${mark('captains', c)}`).join(', ') || '–'}</b></div>
+        <div class="kv"><span>Cup winner</span><b>${pk.champ ? `${name(pk.champ)} ${mark('champ', pk.champ)}` : '–'}</b></div>
+        <div class="kv"><span>MVP</span><b>${pk.mvp ? `${name(pk.mvp)} ${mark('mvp', pk.mvp)}` : '–'}</b></div>
+        <div class="kv"><span>Birdie leader</span><b>${pk.birdies ? `${name(pk.birdies)} ${mark('birdies', pk.birdies)}` : '–'}</b></div>
+      </div>`;
+    }).join('');
+    const final = tripFinal(config, store.scores);
+    const top = scored[0];
+    const leaders = top ? scored.filter((x) => x.pts === top.pts) : [];
+    body = `${anyDecided && top ? `<div class="champ"><div class="champ-cup">🔮</div><div>
+        <div class="champ-name">${final ? 'Nostradamus' : 'Leading'}: ${leaders.map((x) => name(x.id)).join(' & ')}</div>
+        <div class="champ-sub">${top.pts} of ${top.decided} pts decided so far</div></div></div>` : ''}
+      ${rows || '<div class="card"><p class="muted">Nobody made picks.</p></div>'}`;
+  }
+  return `${backToBoard}<h2>🔮 Picks</h2>${body}`;
+}
+
+function renderOdds() {
+  const { trips, book } = historyBook();
+  const o = oddsBoard(book, PLAYER_IDS);
+  const fmt = (x) => (x > 0 ? `+${x}` : String(x));
+  const note = (id) => {
+    const p = book.players[id];
+    if (!p) return 'No book on him. Mystery money.';
+    const bits = [];
+    if (p.titles.length) bits.push(`🏆 ${p.titles.map((t) => esc(t.trip)).join(', ')}`);
+    bits.push(`${p.w}-${p.l}-${p.h} in matches`);
+    if (p.avg) bits.push(`${p.avg.toFixed(1)} avg`);
+    return bits.join(' · ');
+  };
+  const market = (key, title, sub) => `<div class="card odds-card">
+    <div class="pick-title">${title}</div><p class="muted">${sub}</p>
+    ${o[key].map((r) => `<div class="odds-row"><div><b>${esc(playerName(r.id))}</b><small>${note(r.id)}</small></div>
+      <span class="odds ${r.odds < 0 ? 'fav' : ''}">${fmt(r.odds)}</span></div>`).join('')}
+  </div>`;
+  return `${backToBoard}<h2>🎲 Buckle Up Sportsbook</h2>
+    <p class="note">For fun, not for real money. Lines come from every round in History (${trips.filter((t) => t.final).length} trips); the new guys get the house line.
+      +400 means a $10 bet wins $40. Minus is the favorite.</p>
+    ${market('medalist', '⛳ Low score, Captain Round', 'Scoring average over every 18-hole round.')}
+    ${market('mvp', '⭐ MVP (most points)', 'Match record, with scoring mixed in.')}
+    ${market('birdies', '🐦 Birdie leader', 'Birdies per hole played.')}`;
 }
 
 // ---------- Setup ----------
@@ -2887,7 +3016,7 @@ function vsScreen(m, st) {
     row('Best round', bestRound(a), bestRound(b), a.best && b.best ? sign(b.best.gross - a.best.gross) : 0),
     row('Birdies 🐦', a.birdies, b.birdies, sign(a.birdies - b.birdies)),
     row('Best hole', bestHole(a), bestHole(b), a.bestHole && b.bestHole ? sign(b.bestHole.d - a.bestHole.d) : 0),
-    row('Skins 💰', skins(a), skins(b), sign(a.skins - b.skins)),
+    ...(view.rounds.some((r) => r.skins) ? [row('Skins 💰', skins(a), skins(b), sign(a.skins - b.skins))] : []),
   ].join('');
   const form = (s, t) => {
     if (!s.recent.length) return `<div class="vs-form"><div class="vs-flab"><span>${esc(playerName(s.pid))}</span></div><p>No full rounds yet</p></div>`;
@@ -3415,7 +3544,7 @@ const TABS = [
   ['setup', '⚙️', 'Setup', renderSetup],
 ];
 // Reached from the champion banner, the Trip tab or a #recap link.
-const HIDDEN_TABS = [['recap', '', 'Recap', renderRecap]];
+const HIDDEN_TABS = [['recap', '', 'Recap', renderRecap], ['picks', '', 'Picks', renderPicks], ['odds', '', 'Sportsbook', renderOdds]];
 
 // The finished trip's result, pinned under the header.
 function finalStrip() {
@@ -3567,6 +3696,20 @@ app.addEventListener('click', async (e) => {
     case 'info':
       ui.info = ui.info === el.dataset.id ? null : el.dataset.id;
       break;
+    case 'pick-set': {
+      if (!isPlayer() || picksLocked(view)) return;
+      const { cat, player } = el.dataset;
+      store.updateConfig((c) => {
+        c.picks ||= {};
+        const pk = { captains: [], ...(c.picks[ui.me] || {}) };
+        if (cat === 'captains') {
+          pk.captains = pk.captains.includes(player) ? pk.captains.filter((p) => p !== player) : [...pk.captains, player].slice(-2);
+        } else pk[cat] = pk[cat] === player ? null : player;
+        pk.at = Date.now();
+        c.picks[ui.me] = pk;
+      }).catch(showError);
+      return;
+    }
     case 'hist-player':
       ui.histPlayer = el.dataset.player;
       break;

@@ -166,3 +166,38 @@ test('Buckle Up Cup 2027: a scramble pair scores once, and those holes stay out 
   assert.ok(computeSkins(r, sc, ids).holes.every((h) => h.roundId !== 'sat' || h.hole > 9));
   assert.equal(birdieCounts(r, sc, ids)[a[0]].birdies, 0);
 });
+
+import { scorePicks, americanOdds, oddsBoard, allTime } from '../js/history.js';
+
+test('Picks contest: 1 per captain, 1 for a Cup winner, 2 for MVP and birdie leader; ties all count', () => {
+  const picks = {
+    tate: { captains: ['tate', 'jonah'], champ: 'josh', mvp: 'tate', birdies: 'mike', at: 1 },
+    dm: { captains: ['brody', 'dm'], champ: 'brody', mvp: 'brody', birdies: 'garrett', at: 1 },
+  };
+  // Only the captains known yet.
+  let s = Object.fromEntries(scorePicks(picks, { captains: ['tate', 'brody'], champ: null, mvp: null, birdies: null }).map((x) => [x.id, x]));
+  assert.equal(s.tate.pts, 1);
+  assert.equal(s.dm.pts, 1);
+  assert.equal(s.tate.decided, 2);
+  // Final: Team Tate wins, Tate MVP, Mike and Garrett tied on birdies.
+  s = Object.fromEntries(scorePicks(picks, {
+    captains: ['tate', 'brody'], champ: ['tate', 'jonah', 'josh', 'mike'], mvp: ['tate'], birdies: ['mike', 'garrett'],
+  }).map((x) => [x.id, x]));
+  assert.equal(s.tate.pts, 1 + 1 + 2 + 2);
+  assert.equal(s.dm.pts, 1 + 0 + 0 + 2);
+  assert.equal(s.tate.decided, 7); // 2 captains + 1 + 2 + 2
+});
+
+test('Sportsbook: American odds, favorites minus; players with no rounds get the house line', () => {
+  assert.equal(americanOdds(0.5), -100);
+  assert.equal(americanOdds(0.2), 400);
+  assert.equal(americanOdds(0.75), -300);
+  const book = allTime([]);
+  book.players.a = { avg: 75, w: 5, l: 1, h: 0, birdies: 10, rounds: [{ played: 90 }], titles: [] };
+  book.players.b = { avg: 85, w: 1, l: 5, h: 0, birdies: 2, rounds: [{ played: 90 }], titles: [] };
+  const o = oddsBoard(book, ['a', 'b', 'new']);
+  for (const m of ['medalist', 'mvp', 'birdies']) {
+    assert.equal(o[m][0].id, 'a');
+    assert.equal(o[m].find((r) => r.id === 'new').known, false);
+  }
+});

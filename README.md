@@ -103,6 +103,12 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
   opponents swapping at the turn. A 2 v 2 nine is a point per group, singles a
   point per match: 18 in all until Sunday's back 9 is picked. A scramble pair enters one score (saved on both
   partners), and those holes stay out of skins, birdies and individual records.
+  No skins this trip. Before it, the Leaderboard links to **🔮 Picks** (everyone
+  picks the captains, a Cup winner, MVP and birdie leader; hidden until the first
+  round, then scored: 1 per captain, 1 for the Cup, 2 each for MVP and birdies,
+  saved in `meta/config.picks`) and the **🎲 Sportsbook** (odds for low Captain
+  Round score, MVP and birdie leader from everyone's History; new players get
+  the house line).
   Still to set: tee times and Sunday's back 9.
 - **Pre Turkey Classic** (`turkey-2026`, locked; Jonah won with 9 points): Tate, Garrett, Brody and
   Jonah at Coral Canyon (Sat Nov 21), Sky Mountain (Sun Nov 22) and Copper

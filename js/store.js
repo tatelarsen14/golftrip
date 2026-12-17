@@ -34,6 +34,7 @@ export function withDefaults(saved, defaults = DEFAULT_CONFIG) {
     moves: saved.tueDraft?.moves || [], times: saved.tueDraft?.times || [], next: saved.tueDraft?.next || [],
   };
   config.puttoffs = saved.puttoffs || {};
+  config.picks = saved.picks || {};
   config.hcp = { ...config.hcp, ...(saved.hcp || {}) };
   for (const r of saved.rounds || []) {
     const round = config.rounds.find((d) => d.id === r.id);
@@ -45,7 +46,7 @@ export function withDefaults(saved, defaults = DEFAULT_CONFIG) {
 
 // Only the setup is saved; pars and formats are fixed. Arrays and full
 // objects every time, so a reset overwrites (Firestore merges nested maps).
-const setupFields = ({ teams = [], draft, tuePicks, tueDraft, rounds, puttoffs = {}, hcp = {} }) => JSON.parse(JSON.stringify({
+const setupFields = ({ teams = [], draft, tuePicks, tueDraft, rounds, puttoffs = {}, hcp = {}, picks = {} }) => JSON.parse(JSON.stringify({
   v: DEFAULT_CONFIG.v,
   teams,
   draft: {
@@ -61,6 +62,8 @@ const setupFields = ({ teams = [], draft, tuePicks, tueDraft, rounds, puttoffs =
   rounds: rounds.map((r) => Object.fromEntries(SAVED_ROUND_FIELDS.map((f) => [f, r[f] ?? null]))),
   puttoffs,
   hcp,
+  // Pre-trip picks contest: { player: { captains: [a, b], champ, mvp, birdies, at } }.
+  picks,
 }));
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

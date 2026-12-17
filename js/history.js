@@ -171,3 +171,75 @@ export function headToHead(book, a, b) {
   if (!rec) return { w: 0, l: 0, h: 0, games: [] };
   return { w: rec[a] || 0, l: rec[b] || 0, h: rec.h, games: rec.games };
 }
+
+// ---------- The sportsbook: pre-trip odds from History ----------
+//
+// For fun. Each player's chances come from what History knows: scoring
+// average for the medalist, match record for MVP, birdies per hole for the
+// birdie board. A player with no rounds yet gets the median chance ("mystery
+// money"). Odds are American, with a little juice like a real book.
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 1;
+};
+
+export function americanOdds(p) {
+  const q = Math.min(0.95, Math.max(0.01, p));
+  if (q >= 0.5) return -Math.round((100 * q) / (1 - q) / 5) * 5;
+  return Math.round((100 * (1 - q)) / q / 10) * 10;
+}
+
+// { market: [{ id, p, odds, known }] } for the given players, best first.
+export function oddsBoard(book, ids, juice = 1.15) {
+  const holes = (p) => p.rounds.reduce((a, r) => a + r.played, 0);
+  const strength = {
+    // Scoring: a stroke better on average is worth about a quarter more.
+    medalist: (p) => (p.avg ? Math.exp(-(p.avg - 80) / 4) : null),
+    // Match record (halves count half), shrunk toward .500, times scoring.
+    mvp: (p) => {
+      const n = p.w + p.l + p.h;
+      if (!n && !p.avg) return null;
+      const rate = (p.w + p.h / 2 + 1) / (n + 2);
+      return (p.avg ? Math.exp(-(p.avg - 80) / 6) : 1) * rate * 2;
+    },
+    // Birdies per hole, shrunk toward 1 every 18.
+    birdies: (p) => (holes(p) ? (p.birdies + 1) / (holes(p) + 18) : null),
+  };
+  const out = {};
+  for (const [market, f] of Object.entries(strength)) {
+    const raw = ids.map((id) => ({ id, s: book.players[id] ? f(book.players[id]) : null }));
+    const mid = median(raw.filter((r) => r.s != null).map((r) => r.s));
+    const filled = raw.map((r) => ({ id: r.id, known: r.s != null, s: r.s ?? mid }));
+    const total = filled.reduce((a, r) => a + r.s, 0);
+    out[market] = filled.map((r) => {
+      const p = (r.s / total) * juice;
+      return { id: r.id, known: r.known, p, odds: americanOdds(p) };
+    }).sort((a, b) => b.p - a.p);
+  }
+  return out;
+}
+
+// ---------- Picks contest ----------
+//
+// Before the trip, everyone picks: the two captains, a player whose team wins
+// the Cup, the MVP (most points) and the birdie leader. `actual` holds what
+// happened, each a list of player ids (ties all count) or null until known.
+export const PICK_POINTS = { captains: 1, champ: 1, mvp: 2, birdies: 2 };
+
+export function scorePicks(picks, actual) {
+  return Object.entries(picks || {}).map(([id, pk]) => {
+    let pts = 0;
+    let decided = 0;
+    const hits = {};
+    for (const cat of Object.keys(PICK_POINTS)) {
+      if (!actual[cat]) continue;
+      const mine = cat === 'captains' ? pk.captains || [] : [pk[cat]].filter(Boolean);
+      const right = mine.filter((p) => actual[cat].includes(p));
+      hits[cat] = right;
+      pts += right.length * PICK_POINTS[cat];
+      decided += (cat === 'captains' ? 2 : 1) * PICK_POINTS[cat];
+    }
+    return { id, pts, decided, hits };
+  }).sort((a, b) => b.pts - a.pts);
+}
