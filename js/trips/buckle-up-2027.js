@@ -9,7 +9,7 @@
 // A 2 v 2 nine is 1 point per group; a singles nine 1 per match.
 // Draft: who plays where comes from draft slots (0 = captain, then picks).
 // Not set yet: tee times, Sunday's back 9
-// ('tbd': no match, no points until it's picked), Sand Hollow's pars.
+// ('tbd': no match, no points until it's picked).
 
 export const ID = 'buckle-up-2027';
 export const LOCKED = false;
@@ -53,11 +53,10 @@ export const ROTATION = {
 
 // Hole handicap (stroke index), 1 = hardest.
 export const HOLE_HANDICAPS = {
-  // Sand Hollow Links: placeholder (the Captain Round is gross stroke play).
-  capt: [1, 3, 5, 7, 9, 2, 4, 6, 8],
+  capt: [9, 7, 4, 6, 3, 8, 1, 5, 2], // Sand Hollow Links (9 holes)
   fri: [15, 7, 17, 5, 13, 1, 3, 11, 9, 10, 16, 2, 14, 4, 8, 18, 12, 6], // Sand Hollow Championship
   // Dixie Red Hills is 9 holes played twice: its card's handicaps (odd) for
-  // the first loop, +1 (even) for the second. Unverified: sources disagree.
+  // the first loop, +1 (even) for the second.
   sat: [9, 13, 1, 15, 7, 17, 5, 3, 11, 10, 14, 2, 16, 8, 18, 6, 4, 12],
   sun: [11, 17, 15, 3, 7, 9, 1, 13, 5, 10, 14, 12, 16, 2, 18, 8, 4, 6], // Sky Mountain
   mon: [14, 2, 16, 12, 8, 18, 4, 6, 10, 7, 9, 13, 1, 3, 17, 11, 15, 5], // Copper Rock
@@ -88,9 +87,8 @@ export const DEFAULT_CONFIG = {
     { id: 'mon', tees: ['TBD', 'TBD'], date: '2027-01-18', day: 'Mon Jan 18', course: 'Copper Rock', enabled: true, format: 'games', games: ['singles', 'singles'], swapBack: true, skins: 'par3', groups: ROTATION.mon },
   ],
   pars: {
-    capt: parsFrom([4, 4, 5, 3, 4, 3, 4, 4, 5]), // Sand Hollow Links, front 9, 36
-    // Sand Hollow Championship: par 72, but per-hole pars still needed from the card.
-    fri: parsFrom([4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]),
+    capt: parsFrom([4, 4, 5, 3, 4, 3, 4, 4, 5]), // Sand Hollow Links, 36
+    fri: parsFrom([4, 5, 3, 4, 4, 4, 5, 3, 4, 5, 3, 4, 4, 4, 3, 4, 5, 4]), // Sand Hollow Championship, 72
     sat: parsFrom([...dixie, ...dixie]), // Dixie Red Hills twice, 68
     sun: parsFrom([4, 3, 4, 4, 4, 5, 4, 3, 5, 5, 4, 3, 4, 4, 4, 3, 4, 5]), // Sky Mountain, 72
     mon: parsFrom([5, 4, 4, 3, 5, 4, 3, 4, 4, 4, 4, 5, 4, 4, 3, 5, 3, 4]), // Copper Rock (black), 72

@@ -103,8 +103,7 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
   opponents swapping at the turn. A 2 v 2 nine is a point per group, singles a
   point per match: 18 in all until Sunday's back 9 is picked. A scramble pair enters one score (saved on both
   partners), and those holes stay out of skins, birdies and individual records.
-  Still to set: tee times, Sand Hollow's
-  per-hole pars, Sunday's back 9.
+  Still to set: tee times and Sunday's back 9.
 - **Pre Turkey Classic** (`turkey-2026`, locked; Jonah won with 9 points): Tate, Garrett, Brody and
   Jonah at Coral Canyon (Sat Nov 21), Sky Mountain (Sun Nov 22) and Copper
   Rock (Mon Nov 23). Saturday is Sixes: partners rotate every 6 holes, and
