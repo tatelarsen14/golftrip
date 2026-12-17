@@ -1137,3 +1137,17 @@ label.btn.disabled { opacity: .4; }
 .odds-row small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; }
 .odds { font: 700 18px Oswald, sans-serif; color: var(--forest); white-space: nowrap; }
 .odds.fav { color: #b3261e; }
+
+/* Draft night: the sportsbook and picks cards in the draft room. */
+.fun-card.shut b { color: var(--muted); }
+.rv-odds { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px auto 0; max-width: 360px; text-align: left; }
+.rv-odds-h { font: 700 13px Inter, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #f2d45c; margin-bottom: 6px; }
+.rv-odds-row { display: flex; justify-content: space-between; gap: 6px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, .15); font-size: 15px; }
+.rv-odds-row b { font-family: Oswald, sans-serif; }
+.rv-odds-row i { color: #f2d45c; font-style: normal; }
+.rv-odds-note { margin-top: 12px; font-size: 12px; opacity: .75; }
+.rv-pk { margin: 20px auto 0; max-width: 340px; text-align: left; }
+.rv-pk-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, .15); font-size: 16px; }
+.rv-pk-row span { opacity: .8; }
+.rv-hit { color: #7ee2a0; }
+.rv-miss { color: #ff9b8f; }

@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 17 · Picks';
+const APP_VERSION = 'Dec 17 · Draft night';
 const app = document.getElementById('app');
 
 let store;
@@ -2030,6 +2030,17 @@ const PICK_CATS = [
   ['birdies', '🐦 Birdie leader', 'Most birdies (scramble holes don\'t count). 2 pts.'],
 ];
 
+// Trips with a picks contest and sportsbook (cup trips, once there's History).
+const hasPicksContest = () => !SOLO && TRIPS.some((t) => t !== ACTIVE_TRIP && t.SNAPSHOT);
+
+// Picks and the sportsbook stay hidden until draft night: when the draft room
+// gets to them, right after the captains are revealed (or the draft is done).
+function picksRevealed() {
+  const dc = store.config.draft || {};
+  if (locked() || draft.stage === 'done' || draft.picks?.length) return true;
+  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + 2 * CAPTAIN_STEP_MS);
+}
+
 // Picks lock when the first round's day comes or the first score is in.
 function picksLocked(config) {
   const first = enabledRounds(config)[0];
@@ -2056,17 +2067,19 @@ function pickResults(config) {
 
 // On the Leaderboard before and during the trip: links to both.
 function funCards(config) {
-  if (SOLO || !TRIPS.some((t) => t !== ACTIVE_TRIP && t.SNAPSHOT)) return '';
+  if (!hasPicksContest()) return '';
   const picks = store.config.picks || {};
+  const shown = picksRevealed();
   const inCount = PLAYER_IDS.filter((p) => picks[p]?.at).length;
   const lockedNow = picksLocked(config);
   const first = enabledRounds(config)[0];
   const mine = ui.me && picks[ui.me]?.at;
-  const pickLine = lockedNow ? 'Locked · see everyone\'s picks'
-    : `${inCount} of ${PLAYER_IDS.length} in${isPlayer() ? (mine ? ' · yours is in ✓' : ' · make yours') : ''} · locks ${first ? esc(first.day.split(' ').slice(1).join(' ')) : ''}`;
+  const pickLine = shown ? 'See everyone\'s picks'
+    : lockedNow ? `Locked · ${inCount} of ${PLAYER_IDS.length} in · revealed on draft night`
+      : `${inCount} of ${PLAYER_IDS.length} in${isPlayer() ? (mine ? ' · yours is in ✓' : ' · make yours') : ''} · locks ${first ? esc(first.day.split(' ').slice(1).join(' ')) : ''}`;
   return `<div class="fun-row">
     <button class="card fun-card" data-action="tab" data-tab="picks"><b>🔮 Picks</b><span>${pickLine}</span></button>
-    <button class="card fun-card" data-action="tab" data-tab="odds"><b>🎲 Sportsbook</b><span>Odds from History</span></button>
+    <button class="card fun-card ${shown ? '' : 'shut'}" data-action="tab" data-tab="odds"><b>🎲 Sportsbook</b><span>${shown ? 'Lines going into the draft' : '🔒 Opens on draft night'}</span></button>
   </div>`;
 }
 
@@ -2083,15 +2096,23 @@ function renderPicks() {
     return `<button class="player-chip ${on ? 'picked' : ''}" data-action="pick-set" data-cat="${cat}" data-player="${pid}" ${lockedNow ? 'disabled' : ''}>${esc(playerName(pid))}</button>`;
   };
   let body;
-  if (!lockedNow) {
+  if (lockedNow && !picksRevealed()) {
+    const done = PLAYER_IDS.filter((p) => picks[p]?.at);
+    body = `<div class="card"><p>🔒 <b>Picks are locked.</b> ${done.length} of ${PLAYER_IDS.length} are in. Everyone's picks get revealed in the draft room on draft night, right after the captains.</p></div>
+      ${me && mine.at ? `<div class="card pick-sheet"><div class="pick-title">Your picks</div>
+        <div class="kv"><span>Captains</span><b>${(mine.captains || []).map((c) => esc(playerName(c))).join(', ') || '–'}</b></div>
+        <div class="kv"><span>Cup winner</span><b>${mine.champ ? esc(playerName(mine.champ)) : '–'}</b></div>
+        <div class="kv"><span>MVP</span><b>${mine.mvp ? esc(playerName(mine.mvp)) : '–'}</b></div>
+        <div class="kv"><span>Birdie leader</span><b>${mine.birdies ? esc(playerName(mine.birdies)) : '–'}</b></div></div>` : ''}`;
+  } else if (!lockedNow) {
     const done = PLAYER_IDS.filter((p) => picks[p]?.at);
     const form = me ? PICK_CATS.map(([cat, title, help]) => `<div class="card pick-cat">
         <div class="pick-title">${title}</div><p class="muted">${help}</p>
         <div class="cap-grid">${PLAYER_IDS.map((p) => chip(cat, p)).join('')}</div>
       </div>`).join('')
       : '<div class="card"><p class="muted">Pick your name (top right) to make your picks.</p></div>';
-    body = `<p class="note">Everyone's picks stay hidden until ${esc(enabledRounds(config)[0]?.day || 'the first round')}. Tap to pick; you can change them until then.
-      Best predictor takes the Nostradamus title.</p>
+    body = `<p class="note">Tap to pick; you can change them until ${esc(enabledRounds(config)[0]?.day || 'the first round')}. Everyone's picks stay hidden
+      until draft night, when the draft room reveals them right after the captains. Best predictor takes the Nostradamus title.</p>
       ${form}
       <div class="card"><div class="pick-title">Who's in</div>
         ${PLAYER_IDS.map((p) => `<div class="kv"><span>${esc(playerName(p))}</span><b>${done.includes(p) ? '✓ In' : '<span class="muted">Waiting</span>'}</b></div>`).join('')}</div>`;
@@ -2124,6 +2145,10 @@ function renderPicks() {
 }
 
 function renderOdds() {
+  if (!picksRevealed()) {
+    return `${backToBoard}<h2>🎲 Buckle Up Sportsbook</h2>
+      <div class="card"><p>🔒 <b>The book opens on draft night.</b> The lines get revealed in the draft room right after the captains, then they're here all weekend.</p></div>`;
+  }
   const { trips, book } = historyBook();
   const o = oddsBoard(book, PLAYER_IDS);
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
@@ -2869,15 +2894,37 @@ let stageTimers = [];
 let stageTick = null;
 let pickSheetOpen = false;
 
+// Before the first pick, the room runs on a fixed clock from when Tate opened
+// it: the two captains, then (on trips with a picks contest) the sportsbook
+// and everyone's picks, then "... picks first", which stays up.
+const ODDS_STEP_MS = 18000;
+const PICK_STEP_MS = 9000;
+function preDraftSteps() {
+  const caps = captainReveals();
+  const steps = [{ item: caps[0], ms: CAPTAIN_STEP_MS }, { item: caps[1], ms: CAPTAIN_STEP_MS }];
+  if (hasPicksContest()) {
+    const picks = store.config.picks || {};
+    const who = PLAYER_IDS.filter((p) => picks[p]?.at);
+    steps.push({ item: oddsReveal(), ms: ODDS_STEP_MS });
+    who.forEach((p, i) => steps.push({ item: picksReveal(p, i, who.length), ms: PICK_STEP_MS }));
+    if (who.length) steps.push({ item: calledItReveal(who), ms: PICK_STEP_MS });
+  }
+  steps.push({ item: caps[2], ms: Infinity });
+  return steps;
+}
+
 // What the room should show right now, or null when there's no live draft.
 function draftScene() {
   const dc = store.config.draft || {};
   if (!draft.captains || !dc.started) return null;
   const now = Date.now();
   if (!draft.picks?.length) {
-    const t = Math.max(0, now - (dc.startedAt || now));
-    const step = Math.min(2, Math.floor(t / CAPTAIN_STEP_MS));
-    return { key: `cap:${dc.startedAt}:${step}`, kind: 'captains', step, startAt: (dc.startedAt || now) + step * CAPTAIN_STEP_MS };
+    const steps = preDraftSteps();
+    let t = Math.max(0, now - (dc.startedAt || now));
+    let step = 0;
+    let startAt = dc.startedAt || now;
+    while (step < steps.length - 1 && t >= steps[step].ms) { t -= steps[step].ms; startAt += steps[step].ms; step++; }
+    return { key: `cap:${dc.startedAt}:${step}`, kind: 'captains', step, last: steps.length - 1, item: steps[step].item, startAt };
   }
   const n = draft.picks.length - 1;
   return { key: `pick:${draft.captains.join('-')}:${n}:${draft.picks[n]}`, kind: 'pick', n, startAt: dc.times?.[n] || dc.at || now };
@@ -3194,7 +3241,7 @@ function syncStage() {
     stageTick = null;
     return;
   }
-  const ticking = sc.tick || (sc.kind === 'captains' && sc.step < 2);
+  const ticking = sc.tick || (sc.kind === 'captains' && sc.step < sc.last);
   if (ticking && !stageTick) stageTick = setInterval(syncStage, 1000);
   if (!ticking && stageTick) { clearInterval(stageTick); stageTick = null; }
 
@@ -3217,7 +3264,7 @@ function syncStage() {
     const fresh = behind < 12000;
     let item;
     if (sc.mode === 'tue') item = tueItem(sc);
-    else if (sc.kind === 'captains') item = captainReveals()[sc.step];
+    else if (sc.kind === 'captains') item = sc.item;
     else item = pickReveal(sc.n);
     if (!item.title) item = { ...item, skipIntro: !fresh, behind };
     // A looping song ends at the next reveal; a title card lets it play out.
@@ -3267,8 +3314,8 @@ function renderStageBar(sc) {
     }
   } else if (draft.stage === 'done') {
     html = `<span>🎉 Draft complete</span><button class="rv-btn" data-stage="hide">See the teams</button>`;
-  } else if (sc.kind === 'captains' && sc.step < 2) {
-    html = `<span>🎬 Captains Reveal</span>${hide}`;
+  } else if (sc.kind === 'captains' && sc.step < sc.last) {
+    html = `<span>${sc.step < 2 ? '🎬 Captains Reveal' : '🔮 Picks &amp; Odds'}</span>${hide}`;
   } else {
     const on = draft.captains[draft.turn];
     const n = draft.picks.length + 1;
@@ -3362,6 +3409,50 @@ function captainReveals() {
       pill: draft.manual ? 'Captain' : 'Medalist 🏅', selects: draft.manual ? 'Captain' : 'Medalist 🏅', sub: sub(c1), seq: true, slowIntro: true, loopSong: true },
     { title: `${esc(playerName(c1))} picks first`, sub: 'The draft is open.', color: draftColor(0), seq: true },
   ];
+}
+
+// Draft night: the sportsbook, each player's picks, then who called the captains.
+function oddsReveal() {
+  const { book } = historyBook();
+  const o = oddsBoard(book, PLAYER_IDS);
+  const fmt = (x) => (x > 0 ? `+${x}` : String(x));
+  const col = (key, title) => `<div class="rv-odds-col"><div class="rv-odds-h">${title}</div>
+    ${o[key].slice(0, 5).map((r) => `<div class="rv-odds-row"><span>${esc(playerName(r.id))}${r.known ? '' : ' <i>?</i>'}</span><b>${fmt(r.odds)}</b></div>`).join('')}</div>`;
+  return {
+    title: '🎲 The Buckle Up Sportsbook', sub: 'The lines going into the draft', color: '#16402b',
+    body: `<div class="rv-odds">${col('mvp', '⭐ MVP')}${col('birdies', '🐦 Birdie leader')}</div>
+      <div class="rv-odds-note">? = no book on him yet. Mystery money.</div>`,
+  };
+}
+
+function picksReveal(pid, i, n) {
+  const pk = (store.config.picks || {})[pid] || {};
+  const caps = draft.captains || [];
+  const mark = (p) => (caps.includes(p) ? ' <b class="rv-hit">✓</b>' : ' <span class="rv-miss">✗</span>');
+  const line = (k, v) => `<div class="rv-pk-row"><span>${k}</span><b>${v || '–'}</b></div>`;
+  return {
+    title: `${esc(playerName(pid))}'s picks`, sub: `🔮 ${i + 1} of ${n}`, color: draftColor(i % 2),
+    body: `<div class="rv-pk">
+      ${line('Captains', (pk.captains || []).map((c) => `${esc(playerName(c))}${mark(c)}`).join(', '))}
+      ${line('Cup winner', pk.champ && esc(playerName(pk.champ)))}
+      ${line('MVP', pk.mvp && esc(playerName(pk.mvp)))}
+      ${line('Birdie leader', pk.birdies && esc(playerName(pk.birdies)))}
+    </div>`,
+  };
+}
+
+function calledItReveal(who) {
+  const picks = store.config.picks || {};
+  const caps = draft.captains || [];
+  const right = (p) => (picks[p].captains || []).filter((c) => caps.includes(c)).length;
+  const both = who.filter((p) => right(p) === 2);
+  const one = who.filter((p) => right(p) === 1);
+  const names = (list) => list.map((p) => esc(playerName(p))).join(', ');
+  return {
+    title: both.length ? `🎯 Called it: ${names(both)}` : '🎯 Nobody called both captains',
+    sub: one.length ? `One of two: ${names(one)}` : 'Picks keep scoring all weekend: Cup winner, MVP, birdie leader.',
+    color: '#b8860b',
+  };
 }
 
 function pickReveal(n, { replay = false } = {}) {
