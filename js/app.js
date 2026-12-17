@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 18 · Picks & Odds';
+const APP_VERSION = 'Dec 18 · No data';
 const app = document.getElementById('app');
 
 let store;
@@ -2149,7 +2149,7 @@ function oddsHtml() {
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
   const note = (id) => {
     const p = book.players[id];
-    if (!p) return 'First Buckle Up trip.';
+    if (!p) return 'No data yet.';
     const bits = [];
     if (p.titles.length) bits.push(`🏆 ${p.titles.map((t) => esc(t.trip)).join(', ')}`);
     bits.push(`${p.w}-${p.l}-${p.h} in matches`);
@@ -2162,7 +2162,7 @@ function oddsHtml() {
       <span class="odds ${r.odds < 0 ? 'fav' : ''}">${fmt(r.odds)}</span></div>`).join('')}
   </div>`;
   return `<h2>🎲 The Sportsbook</h2>
-    <p class="note">For fun, not for real money. Lines come from every round in History (${trips.filter((t) => t.final).length} trips), and the house sets the new guys' lines.
+    <p class="note">For fun, not for real money. Lines come from every round in History (${trips.filter((t) => t.final).length} trips), and the house sets the lines for anyone with no data yet.
       +400 means a $10 bet wins $40. Minus is the favorite.</p>
     ${market('medalist', '⛳ Low score, Captain Round', 'Scoring average over every 18-hole round.')}
     ${market('mvp', '⭐ MVP (most points)', 'Match record, with scoring mixed in.')}
