@@ -201,3 +201,18 @@ test('Sportsbook: American odds, favorites minus; players with no rounds get the
     assert.equal(o[m].find((r) => r.id === 'new').known, false);
   }
 });
+
+test('Sportsbook: the house sets lines for new players (top, middle, bottom)', () => {
+  const book = allTime([]);
+  book.players.a = { avg: 76, w: 5, l: 1, h: 0, birdies: 10, rounds: [{ played: 90 }], titles: [] };
+  book.players.b = { avg: 80, w: 3, l: 3, h: 0, birdies: 6, rounds: [{ played: 90 }], titles: [] };
+  book.players.c = { avg: 84, w: 1, l: 5, h: 0, birdies: 2, rounds: [{ played: 90 }], titles: [] };
+  const o = oddsBoard(book, ['a', 'b', 'c', 'mike', 'jp', 'dm'], undefined, { mike: 'top', jp: 'middle', dm: 'bottom' });
+  for (const m of ['medalist', 'mvp', 'birdies']) {
+    const order = o[m].map((r) => r.id);
+    assert.equal(order[0], 'mike');
+    assert.equal(order[order.length - 1], 'dm');
+    assert.ok(Math.abs(order.indexOf('jp') - order.indexOf('b')) <= 1);
+  }
+  assert.ok(cup27.ODDS_SEEDS.mike === 'top' && cup27.ODDS_SEEDS.dm === 'bottom');
+});

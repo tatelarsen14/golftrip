@@ -177,7 +177,8 @@ export function headToHead(book, a, b) {
 // For fun. Each player's chances come from what History knows: scoring
 // average for the medalist, match record for MVP, birdies per hole for the
 // birdie board. A player with no rounds yet gets the median chance ("mystery
-// money"). Odds are American, with a little juice like a real book.
+// money"), unless the trip sets a house line for him in `seeds`: 'top'
+// (the favorite), 'middle' or 'bottom'. Odds are American, with a little juice.
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -191,7 +192,7 @@ export function americanOdds(p) {
 }
 
 // { market: [{ id, p, odds, known }] } for the given players, best first.
-export function oddsBoard(book, ids, juice = 1.15) {
+export function oddsBoard(book, ids, juice = 1.15, seeds = {}) {
   const holes = (p) => p.rounds.reduce((a, r) => a + r.played, 0);
   const strength = {
     // Scoring: a stroke better on average is worth about a quarter more.
@@ -208,9 +209,16 @@ export function oddsBoard(book, ids, juice = 1.15) {
   };
   const out = {};
   for (const [market, f] of Object.entries(strength)) {
-    const raw = ids.map((id) => ({ id, s: book.players[id] ? f(book.players[id]) : null }));
-    const mid = median(raw.filter((r) => r.s != null).map((r) => r.s));
-    const filled = raw.map((r) => ({ id: r.id, known: r.s != null, s: r.s ?? mid }));
+    // A house line holds until a player has a full 18 holes in History (the
+    // 9-hole Captain Round alone isn't enough to go on).
+    const raw = ids.map((id) => {
+      const p = book.players[id];
+      return { id, s: p && !(seeds[id] && holes(p) < 18) ? f(p) : null };
+    });
+    const known = raw.filter((r) => r.s != null).map((r) => r.s);
+    const mid = median(known);
+    const house = { top: Math.max(...known, mid) * 1.15, middle: mid, bottom: Math.min(...known, mid) * 0.85 };
+    const filled = raw.map((r) => ({ id: r.id, known: r.s != null, s: r.s ?? house[seeds[r.id]] ?? mid }));
     const total = filled.reduce((a, r) => a + r.s, 0);
     out[market] = filled.map((r) => {
       const p = (r.s / total) * juice;

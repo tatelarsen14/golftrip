@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 17 · Draft night';
+const APP_VERSION = 'Dec 18 · Lines';
 const app = document.getElementById('app');
 
 let store;
@@ -2150,11 +2150,11 @@ function renderOdds() {
       <div class="card"><p>🔒 <b>The book opens on draft night.</b> The lines get revealed in the draft room right after the captains, then they're here all weekend.</p></div>`;
   }
   const { trips, book } = historyBook();
-  const o = oddsBoard(book, PLAYER_IDS);
+  const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS);
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
   const note = (id) => {
     const p = book.players[id];
-    if (!p) return 'No book on him. Mystery money.';
+    if (!p) return 'First Buckle Up trip.';
     const bits = [];
     if (p.titles.length) bits.push(`🏆 ${p.titles.map((t) => esc(t.trip)).join(', ')}`);
     bits.push(`${p.w}-${p.l}-${p.h} in matches`);
@@ -2167,7 +2167,7 @@ function renderOdds() {
       <span class="odds ${r.odds < 0 ? 'fav' : ''}">${fmt(r.odds)}</span></div>`).join('')}
   </div>`;
   return `${backToBoard}<h2>🎲 Buckle Up Sportsbook</h2>
-    <p class="note">For fun, not for real money. Lines come from every round in History (${trips.filter((t) => t.final).length} trips); the new guys get the house line.
+    <p class="note">For fun, not for real money. Lines come from every round in History (${trips.filter((t) => t.final).length} trips), and the house sets the new guys' lines.
       +400 means a $10 bet wins $40. Minus is the favorite.</p>
     ${market('medalist', '⛳ Low score, Captain Round', 'Scoring average over every 18-hole round.')}
     ${market('mvp', '⭐ MVP (most points)', 'Match record, with scoring mixed in.')}
@@ -3414,14 +3414,14 @@ function captainReveals() {
 // Draft night: the sportsbook, each player's picks, then who called the captains.
 function oddsReveal() {
   const { book } = historyBook();
-  const o = oddsBoard(book, PLAYER_IDS);
+  const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS);
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
   const col = (key, title) => `<div class="rv-odds-col"><div class="rv-odds-h">${title}</div>
-    ${o[key].slice(0, 5).map((r) => `<div class="rv-odds-row"><span>${esc(playerName(r.id))}${r.known ? '' : ' <i>?</i>'}</span><b>${fmt(r.odds)}</b></div>`).join('')}</div>`;
+    ${o[key].slice(0, 5).map((r) => `<div class="rv-odds-row"><span>${esc(playerName(r.id))}</span><b>${fmt(r.odds)}</b></div>`).join('')}</div>`;
   return {
     title: '🎲 The Buckle Up Sportsbook', sub: 'The lines going into the draft', color: '#16402b',
     body: `<div class="rv-odds">${col('mvp', '⭐ MVP')}${col('birdies', '🐦 Birdie leader')}</div>
-      <div class="rv-odds-note">? = no book on him yet. Mystery money.</div>`,
+`,
   };
 }
 

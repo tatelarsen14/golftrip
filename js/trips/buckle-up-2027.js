@@ -66,6 +66,9 @@ export const HOLE_HANDICAPS = {
 // Everyone a 3 to start (Tate can change it in Setup).
 export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
 
+// Sportsbook house lines for players with no History yet.
+export const ODDS_SEEDS = { mike: 'top', jppearce: 'middle', dm: 'bottom' };
+
 const dixie = [4, 3, 5, 3, 4, 3, 4, 4, 4];
 
 export const DEFAULT_CONFIG = {
