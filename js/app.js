@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 18 · Lines';
+const APP_VERSION = 'Dec 18 · Picks & Odds';
 const app = document.getElementById('app');
 
 let store;
@@ -2077,10 +2077,8 @@ function funCards(config) {
   const pickLine = shown ? 'See everyone\'s picks'
     : lockedNow ? `Locked · ${inCount} of ${PLAYER_IDS.length} in · revealed on draft night`
       : `${inCount} of ${PLAYER_IDS.length} in${isPlayer() ? (mine ? ' · yours is in ✓' : ' · make yours') : ''} · locks ${first ? esc(first.day.split(' ').slice(1).join(' ')) : ''}`;
-  return `<div class="fun-row">
-    <button class="card fun-card" data-action="tab" data-tab="picks"><b>🔮 Picks</b><span>${pickLine}</span></button>
-    <button class="card fun-card ${shown ? '' : 'shut'}" data-action="tab" data-tab="odds"><b>🎲 Sportsbook</b><span>${shown ? 'Lines going into the draft' : '🔒 Opens on draft night'}</span></button>
-  </div>`;
+  return `<button class="card fun-card wide" data-action="tab" data-tab="picks"><b>🔮 Picks &amp; 🎲 Odds</b>
+    <span>${pickLine}${shown ? '' : ' · the lines are up'}</span></button>`;
 }
 
 const backToBoard = '<button class="link fun-back" data-action="tab" data-tab="board">← Leaderboard</button>';
@@ -2098,7 +2096,7 @@ function renderPicks() {
   let body;
   if (lockedNow && !picksRevealed()) {
     const done = PLAYER_IDS.filter((p) => picks[p]?.at);
-    body = `<div class="card"><p>🔒 <b>Picks are locked.</b> ${done.length} of ${PLAYER_IDS.length} are in. Everyone's picks get revealed in the draft room on draft night, right after the captains.</p></div>
+    body = `<div class="card"><p>🔒 <b>Picks are locked.</b> ${done.length} of ${PLAYER_IDS.length} are in. Everyone's picks get revealed in the draft room on draft night, right after the captains (with the final lines).</p></div>
       ${me && mine.at ? `<div class="card pick-sheet"><div class="pick-title">Your picks</div>
         <div class="kv"><span>Captains</span><b>${(mine.captains || []).map((c) => esc(playerName(c))).join(', ') || '–'}</b></div>
         <div class="kv"><span>Cup winner</span><b>${mine.champ ? esc(playerName(mine.champ)) : '–'}</b></div>
@@ -2141,14 +2139,11 @@ function renderPicks() {
         <div class="champ-sub">${top.pts} of ${top.decided} pts decided so far</div></div></div>` : ''}
       ${rows || '<div class="card"><p class="muted">Nobody made picks.</p></div>'}`;
   }
-  return `${backToBoard}<h2>🔮 Picks</h2>${body}`;
+  return `${backToBoard}${oddsHtml()}<h2>🔮 ${lockedNow && picksRevealed() ? 'Everyone\'s picks' : 'Your picks'}</h2>${body}`;
 }
 
-function renderOdds() {
-  if (!picksRevealed()) {
-    return `${backToBoard}<h2>🎲 Buckle Up Sportsbook</h2>
-      <div class="card"><p>🔒 <b>The book opens on draft night.</b> The lines get revealed in the draft room right after the captains, then they're here all weekend.</p></div>`;
-  }
+// The sportsbook, open all the time (only the picks wait for draft night).
+function oddsHtml() {
   const { trips, book } = historyBook();
   const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS);
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
@@ -2166,7 +2161,7 @@ function renderOdds() {
     ${o[key].map((r) => `<div class="odds-row"><div><b>${esc(playerName(r.id))}</b><small>${note(r.id)}</small></div>
       <span class="odds ${r.odds < 0 ? 'fav' : ''}">${fmt(r.odds)}</span></div>`).join('')}
   </div>`;
-  return `${backToBoard}<h2>🎲 Buckle Up Sportsbook</h2>
+  return `<h2>🎲 The Sportsbook</h2>
     <p class="note">For fun, not for real money. Lines come from every round in History (${trips.filter((t) => t.final).length} trips), and the house sets the new guys' lines.
       +400 means a $10 bet wins $40. Minus is the favorite.</p>
     ${market('medalist', '⛳ Low score, Captain Round', 'Scoring average over every 18-hole round.')}
@@ -3419,7 +3414,7 @@ function oddsReveal() {
   const col = (key, title) => `<div class="rv-odds-col"><div class="rv-odds-h">${title}</div>
     ${o[key].slice(0, 5).map((r) => `<div class="rv-odds-row"><span>${esc(playerName(r.id))}</span><b>${fmt(r.odds)}</b></div>`).join('')}</div>`;
   return {
-    title: '🎲 The Buckle Up Sportsbook', sub: 'The lines going into the draft', color: '#16402b',
+    title: '🎲 The Buckle Up Sportsbook', sub: 'The final lines going into the draft', color: '#16402b',
     body: `<div class="rv-odds">${col('mvp', '⭐ MVP')}${col('birdies', '🐦 Birdie leader')}</div>
 `,
   };
@@ -3635,7 +3630,7 @@ const TABS = [
   ['setup', '⚙️', 'Setup', renderSetup],
 ];
 // Reached from the champion banner, the Trip tab or a #recap link.
-const HIDDEN_TABS = [['recap', '', 'Recap', renderRecap], ['picks', '', 'Picks', renderPicks], ['odds', '', 'Sportsbook', renderOdds]];
+const HIDDEN_TABS = [['recap', '', 'Recap', renderRecap], ['picks', '', 'Picks & Odds', renderPicks], ['odds', '', 'Picks & Odds', renderPicks]];
 
 // The finished trip's result, pinned under the header.
 function finalStrip() {

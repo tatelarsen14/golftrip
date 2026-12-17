@@ -108,8 +108,9 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
   round, then scored: 1 per captain, 1 for the Cup, 2 each for MVP and birdies,
   saved in `meta/config.picks`) and the **🎲 Sportsbook** (odds for low Captain
   Round score, MVP and birdie leader from everyone's History; new players get
-  the house line). Both stay hidden until draft night: when Tate opens the
-  draft room, right after the two captains it shows the sportsbook, each
+  the house line). Both live on one Picks & Odds page. The lines are open
+  now; everyone's picks stay hidden until draft night: when Tate opens the
+  draft room, right after the two captains it shows the final lines, each
   player's picks (captain picks marked right or wrong) and who called the
   captains, then the draft starts.
   Still to set: tee times and Sunday's back 9.

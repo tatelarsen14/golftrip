@@ -1151,3 +1151,5 @@ label.btn.disabled { opacity: .4; }
 .rv-pk-row span { opacity: .8; }
 .rv-hit { color: #7ee2a0; }
 .rv-miss { color: #ff9b8f; }
+
+.fun-card.wide { width: 100%; margin-bottom: 12px; }
