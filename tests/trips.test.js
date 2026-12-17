@@ -124,10 +124,15 @@ test('Pre Turkey Classic: the saved scores reproduce the final, Jonah with 9 poi
 
 import { roundPoints, computeSkins, birdieCounts } from '../js/scoring.js';
 const cup27 = TRIPS.find((x) => x.ID === 'buckle-up-2027');
-// After the draft: Team 0 = tate (captain), jonah, sam, josh; Team 1 = brody, garrett, skyler, jp.
+// After the draft: Team 0 = tate (captain), jonah, mike, josh; Team 1 = brody, garrett, dm, jppearce.
 const drafted = () => ({
   ...structuredClone(cup27.DEFAULT_CONFIG),
-  teams: [{ name: 'A', players: ['tate', 'jonah', 'sam', 'josh'] }, { name: 'B', players: ['brody', 'garrett', 'skyler', 'jp'] }],
+  teams: [{ name: 'A', players: ['tate', 'jonah', 'mike', 'josh'] }, { name: 'B', players: ['brody', 'garrett', 'dm', 'jppearce'] }],
+});
+
+test('Buckle Up Cup 2027: the roster, with JP Pearce kept apart from Buckle Up\'s JP', () => {
+  assert.deepEqual(cup27.PLAYERS.map((p) => p.name), ['Tate', 'Jonah', 'Josh', 'Brody', 'Mike', 'Garrett', 'JP Pearce', 'DM']);
+  assert.ok(!cup27.PLAYERS.some((p) => p.id === 'jp'));
 });
 
 test('Buckle Up Cup 2027: a team game every nine, 18 points so far, everyone partners each teammate once', () => {

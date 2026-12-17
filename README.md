@@ -94,7 +94,8 @@ first is the current trip and is what the plain link opens. Older trips open
 with `?trip=<id>` (the Trip tab lists them all under "All trips").
 
 - **Buckle Up Cup 2027** (`buckle-up-2027`, current, being set up): Jan 15-18
-  around St. George, two teams of 4. Friday morning's 9-hole Captain Round at
+  around St. George, two teams of 4: Tate, Jonah, Josh, Brody, Mike, Garrett,
+  JP Pearce (`jppearce`, not Buckle Up's JP) and DM. Friday morning's 9-hole Captain Round at
   the Sand Hollow Links picks the captains, who draft the teams. Then `MODE:
   'cup'` with format `games`, a team game every nine: Fri Sand Hollow best ball
   / shamble, Sat Dixie Red Hills (9 holes twice) scramble / alt shot best ball,
@@ -102,7 +103,7 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
   opponents swapping at the turn. A 2 v 2 nine is a point per group, singles a
   point per match: 18 in all until Sunday's back 9 is picked. A scramble pair enters one score (saved on both
   partners), and those holes stay out of skins, birdies and individual records.
-  Still to set: players (the Buckle Up 8 for now), tee times, Sand Hollow's
+  Still to set: tee times, Sand Hollow's
   per-hole pars, Sunday's back 9.
 - **Pre Turkey Classic** (`turkey-2026`, locked; Jonah won with 9 points): Tate, Garrett, Brody and
   Jonah at Coral Canyon (Sat Nov 21), Sky Mountain (Sun Nov 22) and Copper

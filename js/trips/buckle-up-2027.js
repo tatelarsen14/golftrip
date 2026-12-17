@@ -8,7 +8,7 @@
 //   Mon  Copper Rock     front: singles             back: singles (opponents swap)
 // A 2 v 2 nine is 1 point per group; a singles nine 1 per match.
 // Draft: who plays where comes from draft slots (0 = captain, then picks).
-// Not set yet: the players (the Buckle Up 8 for now), tee times, Sunday's back 9
+// Not set yet: tee times, Sunday's back 9
 // ('tbd': no match, no points until it's picked), Sand Hollow's pars.
 
 export const ID = 'buckle-up-2027';
@@ -27,16 +27,17 @@ export const TRIP = {
   year: 2027,
 };
 
-// Placeholder until the roster is set: the Buckle Up 8.
+// History matches players across trips by id, so a new player gets a new id:
+// JP Pearce is 'jppearce', not the JP from Buckle Up ('jp').
 export const PLAYERS = [
   { id: 'tate', name: 'Tate' },
-  { id: 'garrett', name: 'Garrett' },
-  { id: 'sam', name: 'Sam' },
   { id: 'jonah', name: 'Jonah' },
   { id: 'josh', name: 'Josh' },
   { id: 'brody', name: 'Brody' },
-  { id: 'jp', name: 'JP' },
-  { id: 'skyler', name: 'Skyler' },
+  { id: 'mike', name: 'Mike' },
+  { id: 'garrett', name: 'Garrett' },
+  { id: 'jppearce', name: 'JP Pearce' },
+  { id: 'dm', name: 'DM' },
 ];
 
 // Who plays with who, by draft slot, like Buckle Up's Sat-Mon: each group is
@@ -79,7 +80,7 @@ export const DEFAULT_CONFIG = {
   rounds: [
     {
       id: 'capt', tees: ['AM', 'AM'], date: '2027-01-15', day: 'Fri Jan 15', course: 'Sand Hollow Links', enabled: true, format: 'stroke', holes: 9,
-      groups: [{ players: ['tate', 'garrett', 'sam', 'jonah'] }, { players: ['josh', 'brody', 'jp', 'skyler'] }],
+      groups: [{ players: ['tate', 'jonah', 'josh', 'brody'] }, { players: ['mike', 'garrett', 'jppearce', 'dm'] }],
     },
     { id: 'fri', tees: ['TBD', 'TBD'], date: '2027-01-15', day: 'Fri Jan 15', course: 'Sand Hollow', enabled: true, format: 'games', games: ['bestball', 'shamble'], skins: 'par3', groups: ROTATION.fri },
     { id: 'sat', tees: ['TBD', 'TBD'], date: '2027-01-16', day: 'Sat Jan 16', course: 'Dixie Red Hills', enabled: true, format: 'games', games: ['scramble', 'altbest'], skins: 'par3', groups: ROTATION.sat },
