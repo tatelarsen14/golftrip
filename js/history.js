@@ -178,7 +178,8 @@ export function headToHead(book, a, b) {
 // average for the medalist, match record for MVP, birdies per hole for the
 // birdie board. A player with no rounds yet gets the median chance ("mystery
 // money"), unless the trip sets a house line for him in `seeds`: 'top'
-// (the favorite), 'middle' or 'bottom'. Odds are American, with a little juice.
+// (the favorite), 'middle' or 'bottom'. `top` can also set a market's first
+// spots by hand, e.g. { mvp: ['jonah', 'mike'] }. Odds are American, with juice.
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -192,7 +193,7 @@ export function americanOdds(p) {
 }
 
 // { market: [{ id, p, odds, known }] } for the given players, best first.
-export function oddsBoard(book, ids, juice = 1.15, seeds = {}) {
+export function oddsBoard(book, ids, juice = 1.15, seeds = {}, top = {}) {
   const holes = (p) => p.rounds.reduce((a, r) => a + r.played, 0);
   const strength = {
     // Scoring: a stroke better on average is worth about a quarter more.
@@ -219,6 +220,15 @@ export function oddsBoard(book, ids, juice = 1.15, seeds = {}) {
     const mid = median(known);
     const house = { top: Math.max(...known, mid) * 1.15, middle: mid, bottom: Math.min(...known, mid) * 0.85 };
     const filled = raw.map((r) => ({ id: r.id, known: r.s != null, s: r.s ?? house[seeds[r.id]] ?? mid }));
+    // Hand-set first spots: each one a step above the next.
+    const pinned = (top[market] || []).filter((id) => ids.includes(id));
+    if (pinned.length) {
+      let above = Math.max(...filled.filter((r) => !pinned.includes(r.id)).map((r) => r.s));
+      for (const id of [...pinned].reverse()) {
+        above *= 1.12;
+        filled.find((r) => r.id === id).s = above;
+      }
+    }
     const total = filled.reduce((a, r) => a + r.s, 0);
     out[market] = filled.map((r) => {
       const p = (r.s / total) * juice;

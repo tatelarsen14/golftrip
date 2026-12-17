@@ -216,3 +216,13 @@ test('Sportsbook: the house sets lines for new players (top, middle, bottom)', (
   }
   assert.ok(cup27.ODDS_SEEDS.mike === 'top' && cup27.ODDS_SEEDS.dm === 'bottom');
 });
+
+test('Sportsbook: a market\'s first spots can be set by hand (MVP: Jonah, then Mike)', () => {
+  const D = TRIPS.find((x) => x.ID === 'buckle-up-2027');
+  const book = allTime([]);
+  book.players.tate = { avg: 76, w: 9, l: 1, h: 0, birdies: 10, rounds: [{ played: 90 }], titles: [] };
+  book.players.jonah = { avg: 80, w: 3, l: 3, h: 0, birdies: 6, rounds: [{ played: 90 }], titles: [] };
+  const o = oddsBoard(book, ['tate', 'jonah', 'mike', 'dm'], undefined, D.ODDS_SEEDS, D.ODDS_TOP);
+  assert.deepEqual(o.mvp.slice(0, 3).map((r) => r.id), ['jonah', 'mike', 'tate']);
+  assert.equal(o.medalist[0].id, 'mike');
+});

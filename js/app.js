@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 18 · Little Bro';
+const APP_VERSION = 'Dec 18 · MVP lines';
 const app = document.getElementById('app');
 
 let store;
@@ -2145,7 +2145,7 @@ function renderPicks() {
 // The sportsbook, open all the time (only the picks wait for draft night).
 function oddsHtml() {
   const { trips, book } = historyBook();
-  const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS);
+  const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS, ACTIVE_TRIP.ODDS_TOP);
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
   const note = (id) => {
     const p = book.players[id];
@@ -3412,7 +3412,7 @@ const selfTag = (picker, p) => (picker === p ? ' <span class="self-tag">Little B
 // Draft night: the sportsbook, each player's picks, then who called the captains.
 function oddsReveal() {
   const { book } = historyBook();
-  const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS);
+  const o = oddsBoard(book, PLAYER_IDS, undefined, ACTIVE_TRIP.ODDS_SEEDS, ACTIVE_TRIP.ODDS_TOP);
   const fmt = (x) => (x > 0 ? `+${x}` : String(x));
   const col = (key, title) => `<div class="rv-odds-col"><div class="rv-odds-h">${title}</div>
     ${o[key].slice(0, 5).map((r) => `<div class="rv-odds-row"><span>${esc(playerName(r.id))}</span><b>${fmt(r.odds)}</b></div>`).join('')}</div>`;
