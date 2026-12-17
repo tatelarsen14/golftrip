@@ -1153,3 +1153,7 @@ label.btn.disabled { opacity: .4; }
 .rv-miss { color: #ff9b8f; }
 
 .fun-card.wide { width: 100%; margin-bottom: 12px; }
+
+/* "Little Bro Picked Himself": a self-pick, called out. */
+.self-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #d4661e; color: #fff;
+  font: 700 10px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; white-space: nowrap; }

@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 18 · No data';
+const APP_VERSION = 'Dec 18 · Little Bro';
 const app = document.getElementById('app');
 
 let store;
@@ -2125,10 +2125,10 @@ function renderPicks() {
       const s = scored.find((x) => x.id === p);
       return `<div class="card pick-sheet">
         <div class="pick-title">${name(p)}${anyDecided ? ` <span class="pk-pts">${s.pts} pt${s.pts === 1 ? '' : 's'}</span>` : ''}</div>
-        <div class="kv"><span>Captains</span><b>${(pk.captains || []).map((c) => `${name(c)} ${mark('captains', c)}`).join(', ') || '–'}</b></div>
-        <div class="kv"><span>Cup winner</span><b>${pk.champ ? `${name(pk.champ)} ${mark('champ', pk.champ)}` : '–'}</b></div>
-        <div class="kv"><span>MVP</span><b>${pk.mvp ? `${name(pk.mvp)} ${mark('mvp', pk.mvp)}` : '–'}</b></div>
-        <div class="kv"><span>Birdie leader</span><b>${pk.birdies ? `${name(pk.birdies)} ${mark('birdies', pk.birdies)}` : '–'}</b></div>
+        <div class="kv"><span>Captains</span><b>${(pk.captains || []).map((c) => `${name(c)}${selfTag(p, c)} ${mark('captains', c)}`).join(', ') || '–'}</b></div>
+        <div class="kv"><span>Cup winner</span><b>${pk.champ ? `${name(pk.champ)}${selfTag(p, pk.champ)} ${mark('champ', pk.champ)}` : '–'}</b></div>
+        <div class="kv"><span>MVP</span><b>${pk.mvp ? `${name(pk.mvp)}${selfTag(p, pk.mvp)} ${mark('mvp', pk.mvp)}` : '–'}</b></div>
+        <div class="kv"><span>Birdie leader</span><b>${pk.birdies ? `${name(pk.birdies)}${selfTag(p, pk.birdies)} ${mark('birdies', pk.birdies)}` : '–'}</b></div>
       </div>`;
     }).join('');
     const final = tripFinal(config, store.scores);
@@ -3406,6 +3406,9 @@ function captainReveals() {
   ];
 }
 
+// Picking yourself is allowed, and gets called out.
+const selfTag = (picker, p) => (picker === p ? ' <span class="self-tag">Little Bro Picked Himself</span>' : '');
+
 // Draft night: the sportsbook, each player's picks, then who called the captains.
 function oddsReveal() {
   const { book } = historyBook();
@@ -3425,13 +3428,14 @@ function picksReveal(pid, i, n) {
   const caps = draft.captains || [];
   const mark = (p) => (caps.includes(p) ? ' <b class="rv-hit">✓</b>' : ' <span class="rv-miss">✗</span>');
   const line = (k, v) => `<div class="rv-pk-row"><span>${k}</span><b>${v || '–'}</b></div>`;
+  const who = (p) => (p ? `${esc(playerName(p))}${selfTag(pid, p)}` : '');
   return {
     title: `${esc(playerName(pid))}'s picks`, sub: `🔮 ${i + 1} of ${n}`, color: draftColor(i % 2),
     body: `<div class="rv-pk">
-      ${line('Captains', (pk.captains || []).map((c) => `${esc(playerName(c))}${mark(c)}`).join(', '))}
-      ${line('Cup winner', pk.champ && esc(playerName(pk.champ)))}
-      ${line('MVP', pk.mvp && esc(playerName(pk.mvp)))}
-      ${line('Birdie leader', pk.birdies && esc(playerName(pk.birdies)))}
+      ${line('Captains', (pk.captains || []).map((c) => `${who(c)}${mark(c)}`).join(', '))}
+      ${line('Cup winner', who(pk.champ))}
+      ${line('MVP', who(pk.mvp))}
+      ${line('Birdie leader', who(pk.birdies))}
     </div>`,
   };
 }
