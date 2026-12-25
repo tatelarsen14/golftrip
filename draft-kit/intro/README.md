@@ -11,7 +11,7 @@ video (matched volume, soft music bed, real course cutaways) for the draft room.
 - [x] Shot 4+5 · Garrett (combined into one 15 s clip to save credits)
 - [x] Shot 6 · Mike
 - [x] Shot 7 · Storylines (DM, Jonah, Josh)
-- [ ] Shot 8 · Tate, the call-up
+- [x] Shot 8 · Tate, the call-up
 - [ ] Shot 9 · Throw to the draft (now with JP Pearce, so all 8 are mentioned)
 
 Add "No on-screen text or captions." to each prompt; captions get added in the edit.
