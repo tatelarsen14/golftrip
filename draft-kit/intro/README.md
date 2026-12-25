@@ -12,7 +12,7 @@ video (matched volume, soft music bed, real course cutaways) for the draft room.
 - [x] Shot 6 · Mike
 - [x] Shot 7 · Storylines (DM, Jonah, Josh)
 - [x] Shot 8 · Tate, the call-up
-- [ ] Shot 9 · Throw to the draft (now with JP Pearce, so all 8 are mentioned)
+- [x] Shot 9 · Throw to the draft · "Pearce" cut so Nick just says "JP" (original kept)
 
 Add "No on-screen text or captions." to each prompt; captions get added in the edit.
 Name calls: not in this month's credits; built-in announcer voice or voice memos instead.
