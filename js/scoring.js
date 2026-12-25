@@ -60,10 +60,11 @@ export function hardestHoles(config, roundId, holes, n) {
 // above the lowest handicap in the match gets STROKES_PER_NINE on the nine.
 function matchStrokes(config, roundId, holes, players) {
   const low = Math.min(...players.map((p) => hcpOf(config, p)));
-  // A trip can set `strokeRate` (strokes per hole, rounded up: 0.5 gives 3 on
+  // A trip can set `strokeRate` (strokes per hole, rounded up: 2/3 gives 4 on 6
+  // holes, 6 on 9, 12 on 18; 0.5 gives 3 on
   // 6 holes, 5 on 9, 9 on 18). Otherwise a nine gets STROKES_PER_NINE and a
   // shorter stretch (Sixes) its share.
-  const n = config.strokeRate ? Math.ceil(holes.length * config.strokeRate)
+  const n = config.strokeRate ? Math.ceil(holes.length * config.strokeRate - 1e-9)
     : holes.length >= 9 ? STROKES_PER_NINE : Math.round((STROKES_PER_NINE * holes.length) / 9);
   const where = hardestHoles(config, roundId, holes, n);
   const out = {};

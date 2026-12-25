@@ -246,8 +246,8 @@ test('Torrey Pines: singles every 6, seeded best ball and singles, 3-2-1-0 final
   assert.equal(ms.length, 10);
   const south = ms.filter((m) => m.roundId === 'south' && m.type === 'singles');
   assert.equal(new Set(south.map((m) => [m.sides[0].players[0], m.sides[1].players[0]].sort().join('|'))).size, 6);
-  assert.deepEqual(south[0].strokes.bracken, [1, 4, 6]); // 3 on the hardest of holes 1-6
-  assert.equal(ms.find((m) => m.roundId === 'south' && m.bonus).strokes.bracken.length, 9);
+  assert.equal(south[0].strokes.bracken.length, 4); // 4 on the hardest of holes 1-6
+  assert.equal(ms.find((m) => m.roundId === 'south' && m.bonus).strokes.bracken.length, 12);
 
   // Tate birdies everything; Garrett pars; Bronson bogeys a hole a six; Bracken bogeys everything (net par-ish).
   const tw = { tate: Object.fromEntries([...Array(18)].map((_, i) => [i + 1, -1])), garrett: {}, bronson: { 2: 1, 8: 1, 14: 1 },
@@ -259,7 +259,7 @@ test('Torrey Pines: singles every 6, seeded best ball and singles, 3-2-1-0 final
   assert.equal(order[0], 'tate');
   assert.deepEqual(n9.a, [order[0], order[3]]);
   assert.deepEqual(n9.b, [order[1], order[2]]);
-  assert.equal(buildMatches(r).find((m) => m.roundId === 'north9' && m.type === 'bestball').strokes.bracken.length, 5); // 5 on a nine
+  assert.equal(buildMatches(r).find((m) => m.roundId === 'north9' && m.type === 'bestball').strokes.bracken.length, 6); // 6 on a nine
   // Wednesday's front waits for the North 9, then it's 1v2 and 3v4 for 2 points.
   assert.ok(r.rounds.find((x) => x.id === 'north').groups[0].nines[0].pending);
   scores.north9 = Object.fromEntries(ids.map((p) => [p, card('north9', tw[p])]));

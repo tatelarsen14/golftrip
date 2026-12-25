@@ -5,7 +5,7 @@
 //   North 9    best ball seeded 1st & 4th v 2nd & 3rd, + 1 pt low net 9
 //   North 18   front: championship singles 1v2, 3v4 (2 pts each); back: stroke play
 //              3-2-1-0; + 1 pt low net round. 12 points max.
-// Bracken is a 12: 1 stroke every 2 holes (3 a six, 5 a nine, 9 a round). No skins.
+// Bracken is a 12: 2 strokes every 3 holes (4 a six, 6 a nine, 12 a round). No skins.
 // Confirmation numbers from the poster are left out on purpose (this code is public).
 
 export const ID = 'torrey-2027';
@@ -62,7 +62,7 @@ export const FORMAT_HTML = (total) => `
     <li><b>Wed · North front 9: championship singles.</b> 1st v 2nd and 3rd v 4th by the standings, 2 points a match.</li>
     <li><b>Wed · North back 9: the finale.</b> All four stroke play: 3 points for 1st, 2 for 2nd, 1 for 3rd, none for 4th.</li>
     <li><b>Low net round:</b> 1 point for the low net score on the South 18, the North 9 and the North 18.</li>
-    <li><b>Bracken</b> plays as a 12: a stroke every 2 holes on the hardest holes (3 a six, 5 a nine, 9 off an 18 for the low round).</li>
+    <li><b>Bracken</b> plays as a 12: 2 strokes every 3 holes on the hardest holes (4 every 6, 6 on a 9, 12 off an 18 for the low round).</li>
     <li><b>Ties</b> split the points. Tied at the end: fewest strokes, then a putt-off.</li>
   </ul>`;
 
@@ -89,7 +89,7 @@ export const DEFAULT_CONFIG = {
   puttoffs: {},
   hcp: DEFAULT_HCP,
   holeHcp: HOLE_HANDICAPS,
-  strokeRate: 0.5, // Bracken: a stroke every 2 holes, rounded up
+  strokeRate: 2 / 3, // Bracken: 2 strokes every 3 holes
   rounds: [
     { id: 'south', tees: ['8:40 AM'], date: '2027-01-05', day: 'Tue Jan 5', course: 'Torrey Pines South', enabled: true, format: 'nines', label: 'Singles every 6', groups: [{ players, nines: ROTATION.south }] },
     { id: 'north9', tees: ['1:15 PM'], date: '2027-01-05', day: 'Tue Jan 5', course: 'Torrey Pines North (9)', enabled: true, format: 'nines', label: 'Best ball', holes: 9, groups: [{ players, nines: ROTATION.north9 }] },
