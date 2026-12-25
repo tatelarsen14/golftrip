@@ -735,6 +735,21 @@ function computeNineStroke(match, roundScores) {
   };
 }
 
+// Stroke holes on a seeded stretch that's still waiting for the standings:
+// whoever ends up in the match, a higher handicap gets his strokes there, so
+// they can show before the matchups do. { playerId: [holes] } for the round.
+export function pendingStrokes(config, round) {
+  const out = {};
+  if (round.format !== 'nines') return out;
+  const [front, back] = halvesOf(round);
+  round.groups.forEach((g) => (g.nines || []).forEach((nine, ni) => {
+    if (!nine.seed || !nine.pending) return;
+    const holes = nine.from ? holesOf(round).filter((h) => h >= nine.from && h <= nine.to) : [front, back][ni];
+    for (const [p, hs] of Object.entries(matchStrokes(config, round.id, holes, g.players))) out[p] = [...(out[p] || []), ...hs];
+  }));
+  return out;
+}
+
 // Matchups set by the standings (1st to 4th): 'bb14' is a best ball, 1st & 4th
 // v 2nd & 3rd; 'singles12' is singles 1st v 2nd and 3rd v 4th (worth `weight`).
 export function seedNine(nine, [p1, p2, p3, p4]) {

@@ -9,7 +9,7 @@ import {
   TIEBREAKERS, puttoffKey, holesOf, halvesOf, groupRoster, roundPoints, ESCALATING_BACK_POINTS, TEAMSTROKE_POINTS,
   BIRDIE_POINTS, ACE_POINTS, bonusPoints, STROKES_PER_NINE, TEAMSTROKE_STROKES, HCP_BUCKETS, isTeamMatch, netScore,
   matchStreak, birdieStreak, highlights, longestBirdieRun, longestMatchRun, roundTotals,
-  captainRound, draftState, computeSkins, settleUp, tueDraftState, hardestHoles, isScore, soloTable, GAME_LABELS,
+  captainRound, draftState, computeSkins, settleUp, tueDraftState, hardestHoles, isScore, soloTable, GAME_LABELS, pendingStrokes,
 } from './scoring.js';
 import { SCOUTING, HIGHLIGHTS, DRAFT_THEME } from './draftkit.js';
 
@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Reel + TV';
+const APP_VERSION = 'Dec 25 · North dots';
 const app = document.getElementById('app');
 
 let store;
@@ -1726,9 +1726,11 @@ function renderEntry() {
   const [badge, segment] = segmentLabel(round, hole);
 
   // Holes where someone in this group gets a handicap stroke.
-  const strokeHoles = new Set(buildMatches(config)
+  // A seeded nine that's still waiting on the standings shows its strokes too.
+  const waiting = pendingStrokes(config, round);
+  const strokeHoles = new Set([...buildMatches(config)
     .filter((m) => m.roundId === round.id && m.group === ui.group && !m.bonus)
-    .flatMap((m) => Object.values(m.strokes || {}).flat()));
+    .flatMap((m) => Object.values(m.strokes || {}).flat()), ...Object.values(waiting).flat()]);
   const holeBtns = all.map((h) => {
     const complete = players.every((p) => roundScores[p.id]?.[h]);
     const some = players.some((p) => roundScores[p.id]?.[h]);
@@ -1745,8 +1747,9 @@ function renderEntry() {
   // none per hole: 12s just take strokes off the total).
   const segmentMatches = buildMatches(config)
     .filter((m) => m.roundId === round.id && (m.group === ui.group || m.group === -1) && m.holes.includes(hole));
-  const getsStroke = new Set(segmentMatches.filter((m) => !isTeamMatch(m) && !m.bonus)
-    .flatMap((m) => Object.entries(m.strokes || {}).filter(([, hs]) => hs.includes(hole)).map(([pid]) => pid)));
+  const getsStroke = new Set([...segmentMatches.filter((m) => !isTeamMatch(m) && !m.bonus)
+    .flatMap((m) => Object.entries(m.strokes || {}).filter(([, hs]) => hs.includes(hole)).map(([pid]) => pid)),
+    ...Object.entries(waiting).filter(([, hs]) => hs.includes(hole)).map(([pid]) => pid)]);
   // Quicksands: 12s have their strokes off the total from the start, so no stroke holes.
   const off = segmentMatches.filter((m) => m.allowance).flatMap((m) => Object.keys(m.allowance))
     .filter((pid) => players.some((p) => p.id === pid));
