@@ -16,3 +16,5 @@ video (matched volume, soft music bed, real course cutaways) for the draft room.
 
 Add "No on-screen text or captions." to each prompt; captions get added in the edit.
 Name calls: not in this month's credits; built-in announcer voice or voice memos instead.
+
+Course cutaways (broll/): Sand Hollow (cropped from a web photo; private use only). Still need Dixie Red Hills, Sky Mountain, Copper Rock.
