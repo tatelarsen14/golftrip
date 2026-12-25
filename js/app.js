@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Torrey format';
+const APP_VERSION = 'Dec 25 · No skins';
 const app = document.getElementById('app');
 
 let store;
@@ -1163,10 +1163,10 @@ function renderSoloBoard() {
       ${roundChips(round?.id)}
       ${matchesHtml}
     </section>
-    <section>
+    ${rounds.some((r) => r.skins) || TRIP_PRIZES ? `<section>
       <h2>${TRIP_PRIZES ? 'Money' : 'Skins'} 💰</h2>
       ${skinsCard(config)}
-    </section>
+    </section>` : ''}
     <section>
       <h2>Birdie Board 🐦</h2>
       ${birdieBoard(config, birdies)}
