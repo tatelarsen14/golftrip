@@ -8,7 +8,7 @@ video (matched volume, soft music bed, real course cutaways) for the draft room.
 - [x] Shot 1 · Cold open (15 s)
 - [x] Shot 2 · The CEO (Brody) · garbled AI caption covered with a clean "NICK FALDOUGH · CBS SPORTS" lower-third (original kept)
 - [x] Shot 3 · The setup (four courses) · course names came out right
-- [ ] Shot 4+5 · Garrett (combined into one 15 s clip to save credits)
+- [x] Shot 4+5 · Garrett (combined into one 15 s clip to save credits)
 - [ ] Shot 6 · Mike
 - [ ] Shot 7 · Storylines (DM, Jonah, Josh)
 - [ ] Shot 8 · Tate, the call-up
