@@ -10,7 +10,7 @@ video (matched volume, soft music bed, real course cutaways) for the draft room.
 - [x] Shot 3 · The setup (four courses) · course names came out right
 - [x] Shot 4+5 · Garrett (combined into one 15 s clip to save credits)
 - [x] Shot 6 · Mike
-- [ ] Shot 7 · Storylines (DM, Jonah, Josh)
+- [x] Shot 7 · Storylines (DM, Jonah, Josh)
 - [ ] Shot 8 · Tate, the call-up
 - [ ] Shot 9 · Throw to the draft (now with JP Pearce, so all 8 are mentioned)
 
