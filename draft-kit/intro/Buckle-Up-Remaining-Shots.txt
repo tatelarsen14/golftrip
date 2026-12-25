@@ -17,8 +17,7 @@ SCENE: Medium two-shot, the course glowing through the window behind them. Jim c
 the courses off on his fingers. No on-screen text or captions.
 NICK FALDOUGH: "Four days. Four golf courses. Eight men. One Cup."
 JIM PANTZ (hushed): "Sand Hollow. Dixie Red Hills. Sky Mountain. Copper Rock."
-NICK FALDOUGH: "Watch JP Pearce. Six birdies at the Pilgrim Open. A record."
-JIM PANTZ (whisper): "If he can keep it... on this planet."
+NICK FALDOUGH: "And not one of them has enough fairway for these lads, Jim."
 
 ======================================================================
 SHOT 4 - GARRETT (combined)
@@ -88,9 +87,8 @@ No on-screen text or captions.
 JIM PANTZ (hushed): "And a sleeper. Tate has never played in a Buckle Up Cup. Called
 up from the minors. Years of waiting..."
 NICK FALDOUGH: "He built the app, Jim. Bit of a conflict of interest."
-
 ======================================================================
-SHOT 8 - THROW TO THE DRAFT
+SHOT 8 - THROW TO THE DRAFT (with JP Pearce)
 ======================================================================
 Photorealistic CBS-style golf broadcast, 16:9, sunset light, Masters telecast look,
 slow push-in. Calm, hushed tone.
@@ -100,9 +98,10 @@ green-and-gold desk with two microphones, pimento cheese sandwiches, desk sign
 JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
 soft hushed voice.
 NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
-dry sarcastic.
-SCENE: The sun sets behind them through the window. Jim looks into the camera.
-At the end, Nick quietly takes a bite of a pimento cheese sandwich, then slow fade
-to black. No on-screen text or captions.
-JIM PANTZ (hushed): "The captains are set. The cards are in. Buckle up, friends...
-the draft... starts now."
+dry sarcastic, raises one eyebrow.
+SCENE: The sun sets behind them through the window. Nick reads one last index card,
+then Jim looks into the camera. At the end, Nick quietly takes a bite of a pimento
+cheese sandwich, then slow fade to black. No on-screen text or captions.
+NICK FALDOUGH: "One more, Jim. JP Pearce. Six birdies at the Pilgrim Open. A record."
+JIM PANTZ (whisper): "If he can keep it... on this planet."
+JIM PANTZ (hushed, to camera): "Buckle up, friends... the draft... starts now."
