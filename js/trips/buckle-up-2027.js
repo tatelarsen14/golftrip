@@ -68,8 +68,12 @@ export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
 
 // Draft-night evaluations (strengths and weaknesses), loaded only in the draft room.
 export const DRAFT_KIT = './trips/buckle-up-2027.draft.js';
-// The hype reel that opens the draft room, before the captains (61 s).
-export const DRAFT_INTRO = { video: 'media/draft/cup-2027-intro.mp4', ms: 61100 };
+// The draft room opens with the hype reel (61 s), then the broadcast booth
+// open with Jim Pantz and Nick Faldough (2:00), then the captains.
+export const DRAFT_INTRO = [
+  { video: 'media/draft/cup-2027-intro.mp4', ms: 61100 },
+  { video: 'media/draft/cup-2027-booth.mp4', ms: 120300 },
+];
 
 // Sportsbook house lines for players with no History yet.
 export const ODDS_SEEDS = { mike: 'top', jppearce: 'middle', dm: 'bottom' };

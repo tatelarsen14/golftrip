@@ -18,3 +18,11 @@ Add "No on-screen text or captions." to each prompt; captions get added in the e
 Name calls: not in this month's credits; built-in announcer voice or voice memos instead.
 
 Course cutaways (broll/): all four from full-size course photos (Sand Hollow and Copper Rock push in; Dixie Red Hills and Sky Mountain pan across). Private use only.
+
+## Final cut
+`media/draft/cup-2027-booth.mp4` (2:00), played in the draft room right after
+the hype reel (`DRAFT_INTRO` in the trip file). Built by `edit/build.py`:
+trims each shot, cuts to each player's swing (name tag + stat) and to the four
+courses while the announcers talk, blends the shots, adds a soft piano bed
+(`edit/piano.py`, composed here, ducks under the talking), and ends on the
+"THE BUCKLE UP DRAFT" title card. Graphics: `edit/gfx.html` + `edit/gfx.mjs`.

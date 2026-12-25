@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · North dots';
+const APP_VERSION = 'Dec 25 · Broadcast open';
 const app = document.getElementById('app');
 
 let store;
@@ -2950,8 +2950,10 @@ function queueReveal(item) {
 const CAPTAIN_STEP_MS = 28000; // each captain's moment (and the "picks first" card)
 // With a scouting report to read first, a captain's moment runs longer.
 const captainMs = () => (ACTIVE_TRIP.DRAFT_KIT ? 40000 : CAPTAIN_STEP_MS);
-// The opening hype reel (trips with DRAFT_INTRO), before the captains.
-const introMs = () => ACTIVE_TRIP.DRAFT_INTRO?.ms || 0;
+// The opening videos (trips with DRAFT_INTRO: the hype reel, then the
+// broadcast booth), played in order before the captains.
+const introClips = () => [].concat(ACTIVE_TRIP.DRAFT_INTRO || []);
+const introMs = () => introClips().reduce((t, c) => t + c.ms, 0);
 let stageEl = null;
 let stageKey = null;
 let stageTimers = [];
@@ -2966,7 +2968,7 @@ const PICK_STEP_MS = 9000;
 function preDraftSteps() {
   const caps = captainReveals();
   const steps = [{ item: caps[0], ms: captainMs() }, { item: caps[1], ms: captainMs() }];
-  if (introMs()) steps.unshift({ item: { reel: ACTIVE_TRIP.DRAFT_INTRO.video, color: '#07120c' }, ms: introMs() });
+  steps.unshift(...introClips().map((c) => ({ item: { reel: c.video, color: '#07120c' }, ms: c.ms })));
   if (hasPicksContest()) {
     const picks = store.config.picks || {};
     const who = PLAYER_IDS.filter((p) => picks[p]?.at);
@@ -3358,7 +3360,7 @@ function syncStage() {
     if (item.title || item.reel) { if (audioEl) audioEl.loop = false; if (item.reel) audioEl?.pause(); } else if (!item.vs) stopThemeLoop();
     stageTimers = mountReveal(stageEl.querySelector('.rv-scene'), item);
     stageEl.style.setProperty('--c', item.color || '#16402b');
-    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === (introMs() ? 1 : 0);
+    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length;
     if (fresh && opener) playTheme(behind);
     pickSheetOpen = false;
     prefetchClips();
@@ -3402,7 +3404,7 @@ function renderStageBar(sc) {
   } else if (draft.stage === 'done') {
     html = `<span>🎉 Draft complete</span><button class="rv-btn" data-stage="hide">See the teams</button>`;
   } else if (sc.kind === 'captains' && sc.step < sc.last) {
-    const first = introMs() ? 1 : 0;
+    const first = introClips().length;
     html = `<span>${sc.step < first ? '🎬 Buckle Up Cup' : sc.step < first + 2 ? '🎬 Captains Reveal' : '🔮 Picks &amp; Odds'}</span>${hide}`;
   } else {
     const on = draft.captains[draft.turn];
