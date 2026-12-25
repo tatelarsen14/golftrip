@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 18 · MVP lines';
+const APP_VERSION = 'Dec 25 · Torrey';
 const app = document.getElementById('app');
 
 let store;
@@ -1234,7 +1234,7 @@ function tripsCard() {
     <div class="card trips">${TRIPS.map((t) => {
       const on = t === ACTIVE_TRIP;
       const sub = [t.TRIP.short, t.TRIP.shortDates, t.TRIP.year].filter(Boolean).join(' · ');
-      const result = t.LOCKED ? tripResult(t, view, store.scores) : t === CURRENT_TRIP ? 'Up next' : '';
+      const result = t.LOCKED ? tripResult(t, view, store.scores) : t === CURRENT_TRIP ? 'Up next' : 'Coming up';
       return `<a class="trip-row ${on ? 'on' : ''}" href="${tripHref(t)}">
         <div><b>${esc(t.TRIP.name)}</b><small>${esc(sub)}</small></div>
         <span>${on ? 'Viewing' : `${esc(result || 'Open')} →`}</span>

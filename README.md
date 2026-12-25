@@ -93,7 +93,15 @@ new trip never touches an old one. `js/data.js` lists them, newest first; the
 first is the current trip and is what the plain link opens. Older trips open
 with `?trip=<id>` (the Trip tab lists them all under "All trips").
 
-- **Buckle Up Cup 2027** (`buckle-up-2027`, current, being set up): Jan 15-18
+- **Torrey Pines** (`torrey-2027`, current): Jan 4-6, 2027 in San Diego, Tate,
+  Garrett, Bracken and Bronson. Tue: the South (18, 8:40 AM) and 9 on the North
+  (1:15 PM, assumed the front 9); Wed: the North (18, 8:55 AM). `MODE: 'solo'`,
+  straight stroke play for now (format TBD), no skins yet. Pars and handicaps
+  from GolfPass (the North's handicaps differ between sources). Flight, hotel
+  and car times are on the Trip tab; confirmation numbers are left out (public code).
+- The current trip is the soonest one that isn't locked, so the Cup takes over
+  by itself once Torrey Pines is locked.
+- **Buckle Up Cup 2027** (`buckle-up-2027`, up next after Torrey Pines): Jan 15-18
   around St. George, two teams of 4: Tate, Jonah, Josh, Brody, Mike, Garrett,
   JP Pearce (`jppearce`, not Buckle Up's JP) and DM. Friday morning's 9-hole Captain Round at
   the Sand Hollow Links picks the captains, who draft the teams. Then `MODE:

@@ -1,13 +1,17 @@
 // Every trip the app has hosted, newest first. Each trip lives in its own
 // file under trips/ and its own Firestore slot (trips/{ID}), so a new trip
 // never touches an old one. The app shows the current trip unless the link
-// asks for another with ?trip=<id>.
+// asks for another with ?trip=<id>. The current trip is the soonest one that
+// isn't finished (locked), so a trip takes over by itself once the one before
+// it is locked.
 import * as buckleUp2027 from './trips/buckle-up-2027.js';
+import * as torrey2027 from './trips/torrey-2027.js';
 import * as turkey2026 from './trips/turkey-2026.js';
 import * as waId2026 from './trips/wa-id-2026.js';
 
-export const TRIPS = [buckleUp2027, turkey2026, waId2026];
-export const CURRENT_TRIP = TRIPS[0];
+export const TRIPS = [buckleUp2027, torrey2027, turkey2026, waId2026];
+const startOf = (t) => t.DEFAULT_CONFIG.rounds[0]?.date || '';
+export const CURRENT_TRIP = TRIPS.filter((t) => !t.LOCKED).sort((a, b) => startOf(a).localeCompare(startOf(b)))[0] || TRIPS[0];
 
 const wanted = new URLSearchParams(globalThis.location?.search || '').get('trip');
 export const ACTIVE_TRIP = TRIPS.find((t) => t.ID === wanted) || CURRENT_TRIP;

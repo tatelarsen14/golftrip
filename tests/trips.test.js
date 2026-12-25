@@ -5,9 +5,10 @@ import { holesOf } from '../js/scoring.js';
 
 test('trips: unique ids, the newest is current and opens by default', () => {
   assert.equal(new Set(TRIPS.map((t) => t.ID)).size, TRIPS.length);
-  assert.equal(CURRENT_TRIP, TRIPS[0]);
+  // The soonest unfinished trip is current: Torrey Pines (Jan 4-6) before the Cup (Jan 15-18).
+  assert.equal(CURRENT_TRIP.ID, 'torrey-2027');
   assert.equal(ACTIVE_TRIP, CURRENT_TRIP);
-  assert.equal(TRIP_ID, 'buckle-up-2027');
+  assert.equal(TRIP_ID, 'torrey-2027');
   assert.ok(TRIPS.find((t) => t.ID === 'wa-id-2026').LOCKED);
 });
 
@@ -225,4 +226,12 @@ test('Sportsbook: a market\'s first spots can be set by hand (MVP: Jonah, then M
   const o = oddsBoard(book, ['tate', 'jonah', 'mike', 'dm'], undefined, D.ODDS_SEEDS, D.ODDS_TOP);
   assert.deepEqual(o.mvp.slice(0, 3).map((r) => r.id), ['jonah', 'mike', 'tate']);
   assert.equal(o.medalist[0].id, 'mike');
+});
+
+test('Torrey Pines: South 72, North 9 (36), North 72; the Cup is still set up for after', () => {
+  const t = TRIPS.find((x) => x.ID === 'torrey-2027');
+  const sum = (id) => Object.values(t.DEFAULT_CONFIG.pars[id]).reduce((a, b) => a + b, 0);
+  assert.deepEqual([sum('south'), sum('north9'), sum('north')], [72, 36, 72]);
+  assert.deepEqual(t.PLAYERS.map((p) => p.name), ['Tate', 'Garrett', 'Bracken', 'Bronson']);
+  assert.ok(!TRIPS.find((x) => x.ID === 'buckle-up-2027').LOCKED);
 });
