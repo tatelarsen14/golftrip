@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Bracken 12';
+const APP_VERSION = 'Dec 25 · Draft reports';
 const app = document.getElementById('app');
 
 let store;
@@ -2057,7 +2057,7 @@ const hasPicksContest = () => !SOLO && TRIPS.some((t) => t !== ACTIVE_TRIP && t.
 function picksRevealed() {
   const dc = store.config.draft || {};
   if (locked() || draft.stage === 'done' || draft.picks?.length) return true;
-  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + 2 * CAPTAIN_STEP_MS);
+  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + 2 * captainMs());
 }
 
 // Picks lock when the first round's day comes or the first score is in.
@@ -2775,8 +2775,18 @@ function scoutCard(pid) {
   return `<div class="rv-card">
     <div class="rv-card-head"><span>Scouting report</span><span>${f ? `Friday · ${esc(draft.cr.round.course)}` : 'Mystery man'}</span></div>
     ${stats}
-    ${SCOUTING[pid] ? `<div class="rv-report"><span>The book on ${esc(playerName(pid))}</span>${esc(SCOUTING[pid])}</div>` : ''}
+    ${careerLine(pid)}
+    ${!ACTIVE_TRIP.DRAFT_KIT && SCOUTING[pid] ? `<div class="rv-report"><span>The book on ${esc(playerName(pid))}</span>${esc(SCOUTING[pid])}</div>` : ''}
   </div>`;
+}
+
+// His record across every trip, for the draft card (trips with History).
+function careerLine(pid) {
+  if (!ACTIVE_TRIP.DRAFT_KIT) return '';
+  const p = historyBook().book.players[pid];
+  const bits = p && (p.w + p.l + p.h || p.avg) ? [`${p.w}-${p.l}-${p.h} in matches`, p.avg ? `${p.avg.toFixed(1)} avg` : '', p.titles.length ? `🏆 ${p.titles.map((x) => esc(x.trip)).join(', ')}` : ''].filter(Boolean)
+    : ['No data yet'];
+  return `<div class="rv-report"><span>Career</span>${bits.join(' · ')}</div>`;
 }
 
 // Fills `el` with one reveal and plays it: the drumroll lines, then the name
@@ -2800,11 +2810,20 @@ function mountReveal(el, item) {
   const media = h.video
     ? `<video class="rv-media" src="${h.video}" muted playsinline loop autoplay preload="auto" style="object-position:${h.focus || '50% 50%'}"></video>`
     : h.photo ? `<img class="rv-media rv-photo" src="${h.photo}" alt="">` : '';
+  const rep = item.report;
+  const scout = rep ? `<div class="rv-scout">
+      <div class="rv-sl rv-scout-h">💪 Strengths</div>
+      ${rep.strengths.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}
+      <div class="rv-sl rv-scout-h">⚠️ Weaknesses</div>
+      ${rep.weaknesses.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}
+      <div class="rv-sl rv-scout-who">Who is it? 🤔</div>
+    </div>` : '';
   el.innerHTML = `
-    <div class="rv-intro ${item.skipIntro ? 'gone' : ''}">
+    <div class="rv-intro ${item.skipIntro ? 'gone' : ''} ${rep ? 'with-report' : ''}">
       <div class="rv-kicker">${item.kicker || 'The Buckle Up Draft'}</div>
       <div class="rv-l1">${item.line1 || ''}</div>
       <div class="rv-l2">${item.line2 || ''}<span class="rv-dots"><span>.</span><span>.</span><span>.</span></span></div>
+      ${scout}
     </div>
     <div class="rv-reveal ${media ? '' : 'plain'}">
       ${media}
@@ -2857,7 +2876,16 @@ function mountReveal(el, item) {
     const late = item.behind || 0; // started this many ms late: skip ahead
     at(Math.max(0, 400 * slow - late), () => el.querySelector('.rv-l1').classList.add('show'));
     at(Math.max(0, 1500 * slow - late), () => el.querySelector('.rv-l2').classList.add('show'));
-    at(Math.max(0, 3200 * slow - late), drop);
+    // The scouting report comes up a line at a time (time to read it and
+    // guess), then the name drops.
+    let dropAt = 3200 * slow;
+    el.querySelectorAll('.rv-sl').forEach((li) => {
+      const t = dropAt;
+      at(Math.max(0, t - late), () => li.classList.add('show'));
+      dropAt += li.classList.contains('rv-scout-li') ? 1500 : 700;
+    });
+    if (item.report) dropAt += 2200;
+    at(Math.max(0, dropAt - late), drop);
   }
   el.querySelector('.vs-sound')?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -2902,6 +2930,8 @@ function queueReveal(item) {
 // Only the captain on the clock (or Tate) gets a "Make your pick" button.
 
 const CAPTAIN_STEP_MS = 28000; // each captain's moment (and the "picks first" card)
+// With a scouting report to read first, a captain's moment runs longer.
+const captainMs = () => (ACTIVE_TRIP.DRAFT_KIT ? 40000 : CAPTAIN_STEP_MS);
 let stageEl = null;
 let stageKey = null;
 let stageTimers = [];
@@ -2915,7 +2945,7 @@ const ODDS_STEP_MS = 18000;
 const PICK_STEP_MS = 9000;
 function preDraftSteps() {
   const caps = captainReveals();
-  const steps = [{ item: caps[0], ms: CAPTAIN_STEP_MS }, { item: caps[1], ms: CAPTAIN_STEP_MS }];
+  const steps = [{ item: caps[0], ms: captainMs() }, { item: caps[1], ms: captainMs() }];
   if (hasPicksContest()) {
     const picks = store.config.picks || {};
     const who = PLAYER_IDS.filter((p) => picks[p]?.at);
@@ -3245,8 +3275,22 @@ function makeTueMove(pid) {
 
 // Keeps the room in step with the draft (or Monday's matchups): called on
 // every render and once a second while a timed sequence is running.
+// A trip's draft-night evaluations, loaded the first time the room opens so
+// they aren't in the app before then.
+let draftReports;
+const reportFor = (pid) => draftReports?.[pid] || null;
+function loadingReports() {
+  if (!ACTIVE_TRIP.DRAFT_KIT || draftReports !== undefined) return false;
+  draftReports = null;
+  import(ACTIVE_TRIP.DRAFT_KIT).then((m) => { draftReports = m.REPORTS || {}; })
+    .catch(() => { draftReports = {}; })
+    .finally(() => { stageKey = null; syncStage(); });
+  return true;
+}
+
 function syncStage() {
   const sc = tueScene() || draftScene();
+  if (sc && loadingReports()) return;
   const done = sc?.mode === 'tue' ? sc.kind === 'done' : draft.stage === 'done';
   const stale = sc && done && Date.now() - sc.startAt > 30 * 60 * 1000;
   if (!sc || stale || ui.draftHidden === sc.key) {
@@ -3275,11 +3319,12 @@ function syncStage() {
     // made, so a phone that hears about it a few seconds late catches up
     // instead of running behind.
     const behind = Math.max(0, Date.now() - sc.startAt);
-    const fresh = behind < 12000;
     let item;
     if (sc.mode === 'tue') item = tueItem(sc);
     else if (sc.kind === 'captains') item = sc.item;
     else item = pickReveal(sc.n);
+    // A reveal with a scouting report to read takes longer to play out.
+    const fresh = behind < (item.report ? 24000 : 12000);
     if (!item.title) item = { ...item, skipIntro: !fresh, behind };
     // A looping song ends at the next reveal; a title card lets it play out.
     if (item.title) { if (audioEl) audioEl.loop = false; } else if (!item.vs) stopThemeLoop();
@@ -3417,9 +3462,9 @@ function captainReveals() {
     return f?.done ? `Shot ${f.gross} (${fmtToPar(f.toPar)}) on Friday` : 'Captain';
   };
   return [
-    { pid: c2, color: draftColor(1), kicker: 'The Buckle Up Draft', line1: 'Your Buckle Up<br>captains are…', line2: 'Captain No. 2',
+    { pid: c2, report: reportFor(c2), color: draftColor(1), kicker: 'The Buckle Up Draft', line1: 'Your Buckle Up<br>captains are…', line2: 'Captain No. 2',
       pill: 'Captain', selects: 'Captain', sub: sub(c2), music: true, seq: true, slowIntro: true, loopSong: true },
-    { pid: c1, color: draftColor(0), kicker: 'The Buckle Up Draft', line1: 'And the medalist…', line2: 'Captain No. 1',
+    { pid: c1, report: reportFor(c1), color: draftColor(0), kicker: 'The Buckle Up Draft', line1: 'And the medalist…', line2: 'Captain No. 1',
       pill: draft.manual ? 'Captain' : 'Medalist 🏅', selects: draft.manual ? 'Captain' : 'Medalist 🏅', sub: sub(c1), seq: true, slowIntro: true, loopSong: true },
     { title: `${esc(playerName(c1))} picks first`, sub: 'The draft is open.', color: draftColor(0), seq: true },
   ];
@@ -3479,7 +3524,7 @@ function pickReveal(n, { replay = false } = {}) {
   const total = PLAYER_IDS.length - 2;
   const roster = [draft.captains[team], ...draft.picks.slice(0, n + 1).filter((_, i) => i % 2 === team)];
   return {
-    pid, color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
+    pid, report: replay ? null : reportFor(pid), color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
     kicker: `The Buckle Up Draft · Round ${Math.floor(n / 2) + 1}`,
     line1: `With the ${ordinal(n + 1)} pick<br>in the Buckle Up Draft…`,
     line2: `<b>${esc(draftTeamName(team))}</b> selects`,

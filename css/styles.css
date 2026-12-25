@@ -1157,3 +1157,14 @@ label.btn.disabled { opacity: .4; }
 /* "Little Bro Picked Himself": a self-pick, called out. */
 .self-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #d4661e; color: #fff;
   font: 700 10px Inter, sans-serif; letter-spacing: .04em; text-transform: uppercase; vertical-align: 2px; white-space: nowrap; }
+
+/* Draft night: the mystery scouting report before the name drops. */
+.rv-intro.with-report { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 56px); }
+.rv-intro.with-report .rv-l1 { font-size: 24px; margin-top: 10px; }
+.rv-intro.with-report .rv-l2 { font-size: 16px; margin-top: 8px; }
+.rv-scout { width: 100%; max-width: 360px; margin-top: 18px; text-align: left; }
+.rv-sl { opacity: 0; transform: translateY(8px); transition: opacity .45s, transform .45s; }
+.rv-sl.show { opacity: 1; transform: none; }
+.rv-scout-h { font: 700 13px Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #f2d45c; margin: 14px 0 6px; }
+.rv-scout-li { font-size: 16px; line-height: 1.35; padding: 7px 10px; margin: 5px 0; background: rgba(255, 255, 255, .08); border-radius: 10px; }
+.rv-scout-who { margin-top: 16px; text-align: center; font: 700 22px Oswald, sans-serif; letter-spacing: .06em; text-transform: uppercase; }

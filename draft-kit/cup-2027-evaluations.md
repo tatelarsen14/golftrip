@@ -4,7 +4,7 @@ From Tate, Dec 2026, for the draft-night reveals: show the strengths and
 weaknesses first (no name), then the swing clip, the name and the stats.
 Kept here, not on the website, so nobody reads them before the draft.
 
-Roster note: this list has Caden and no DM; "JP" is JP Pearce.
+Roster note: Caden is DM; "JP" is JP Pearce. Used by js/trips/buckle-up-2027.draft.js.
 
 ## Jonah
 Strengths

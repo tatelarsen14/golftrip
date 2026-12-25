@@ -66,6 +66,9 @@ export const HOLE_HANDICAPS = {
 // Everyone a 3 to start (Tate can change it in Setup).
 export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
 
+// Draft-night evaluations (strengths and weaknesses), loaded only in the draft room.
+export const DRAFT_KIT = './trips/buckle-up-2027.draft.js';
+
 // Sportsbook house lines for players with no History yet.
 export const ODDS_SEEDS = { mike: 'top', jppearce: 'middle', dm: 'bottom' };
 // Hand-set first spots in a market.
