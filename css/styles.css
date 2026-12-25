@@ -1201,3 +1201,15 @@ label.btn.disabled { opacity: .4; }
   .rv-odds, .rv-pk { max-width: 760px; }
   .rv-odds-row, .rv-pk-row { font-size: clamp(15px, 1.6vw, 24px); }
 }
+
+/* Intro banners: the welcome card before the hype reel, and the throw to the booth. */
+.rv-banner { background: radial-gradient(ellipse at 50% 42%, #1d5a3b 0%, #0b2416 62%, #050f09 100%); }
+.rv-banner .rv-kicker { color: #c9a646; letter-spacing: .32em; }
+.rv-banner .rv-l1 { font-size: 46px; color: #f7f4ea; animation: rv-banner-in .9s ease-out both; }
+.rv-banner .rv-l2 { color: #e9e2c8; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; line-height: 1.7; animation: rv-banner-in .9s .35s ease-out both; }
+.rv-banner .rv-l1::after { content: ''; display: block; width: 60%; height: 3px; margin: 18px auto 0; background: linear-gradient(90deg, transparent, #c9a646, transparent); }
+@keyframes rv-banner-in { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (orientation: landscape) and (min-width: 700px) {
+  .rv-banner .rv-l1 { font-size: clamp(48px, 6vw, 110px); }
+  .rv-banner .rv-l2 { font-size: clamp(14px, 1.5vw, 24px); }
+}

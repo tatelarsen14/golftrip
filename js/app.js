@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Broadcast open';
+const APP_VERSION = 'Dec 26 · Banners + theme';
 const app = document.getElementById('app');
 
 let store;
@@ -2692,6 +2692,15 @@ function track(src = DRAFT_THEME) {
   if (!audioEl) {
     audioEl = new Audio();
     audioEl.preload = 'auto';
+    // No dead air in the draft room: when a song (or the theme) runs out, the
+    // theme comes back in on a loop until the next reveal. Not over the videos.
+    audioEl.addEventListener('ended', () => {
+      if (!stageEl || !stageBed || !audioUnlocked) return;
+      const a = track(DRAFT_THEME);
+      a.loop = true;
+      a.currentTime = 0;
+      a.play().catch(() => {});
+    });
   }
   if (audioSrc !== src) {
     audioEl.src = src;
@@ -2816,12 +2825,17 @@ function mountReveal(el, item) {
     return [];
   }
   if (item.title) {
-    el.innerHTML = `<div class="rv-intro show-all">
-      <div class="rv-kicker">The Buckle Up Draft</div>
+    el.innerHTML = `<div class="rv-intro show-all ${item.banner ? 'rv-banner' : ''}">
+      ${item.banner && !audioUnlocked ? '<button class="rv-sound rv-reel-sound">🔊 Tap for sound</button>' : ''}
+      <div class="rv-kicker">${item.kicker || 'The Buckle Up Draft'}</div>
       <div class="rv-l1 show">${item.title}</div>
       <div class="rv-l2 show">${item.sub || ''}</div>
       ${item.body || ''}
     </div>`;
+    el.querySelector('.rv-reel-sound')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      unlockAudio().then(() => { playTheme(); e.target.remove(); });
+    });
     return [];
   }
   const h = HIGHLIGHTS[item.pid] || {};
@@ -2956,6 +2970,7 @@ const introClips = () => [].concat(ACTIVE_TRIP.DRAFT_INTRO || []);
 const introMs = () => introClips().reduce((t, c) => t + c.ms, 0);
 let stageEl = null;
 let stageKey = null;
+let stageBed = false; // the theme may fill silence (false over the videos)
 let stageTimers = [];
 let stageTick = null;
 let pickSheetOpen = false;
@@ -2968,7 +2983,10 @@ const PICK_STEP_MS = 9000;
 function preDraftSteps() {
   const caps = captainReveals();
   const steps = [{ item: caps[0], ms: captainMs() }, { item: caps[1], ms: captainMs() }];
-  steps.unshift(...introClips().map((c) => ({ item: { reel: c.video, color: '#07120c' }, ms: c.ms })));
+  steps.unshift(...introClips().map((c) => ({
+    item: c.video ? { reel: c.video, color: '#07120c' } : { ...c.banner, banner: true, color: '#0b2416' },
+    ms: c.ms,
+  })));
   if (hasPicksContest()) {
     const picks = store.config.picks || {};
     const who = PLAYER_IDS.filter((p) => picks[p]?.at);
@@ -3000,6 +3018,7 @@ function draftScene() {
 function closeStage() {
   stageTimers.forEach(clearTimeout);
   stopThemeLoop();
+  stageBed = false;
   stageEl?.remove();
   stageEl = null;
   stageKey = null;
@@ -3357,10 +3376,11 @@ function syncStage() {
     if (item.reel) item = { ...item, behind };
     else if (!item.title) item = { ...item, skipIntro: !fresh, behind };
     // A looping song ends at the next reveal; a title card lets it play out.
+    stageBed = !item.reel;
     if (item.title || item.reel) { if (audioEl) audioEl.loop = false; if (item.reel) audioEl?.pause(); } else if (!item.vs) stopThemeLoop();
     stageTimers = mountReveal(stageEl.querySelector('.rv-scene'), item);
     stageEl.style.setProperty('--c', item.color || '#16402b');
-    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length;
+    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length || !!item.banner;
     if (fresh && opener) playTheme(behind);
     pickSheetOpen = false;
     prefetchClips();
