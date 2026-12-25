@@ -21,8 +21,9 @@ def dur(f):
 # start/end are in the booth shot's own time (before trimming).
 SHOTS = [
     ('shot-1-cold-open', 0.0, 15.04, 0, []),
-    ('shot-2-ceo', 0.2, 15.04, 0, [('swing', 'brody', 6.6, 9.5, 0.8)]),
+    ('shot-2-ceo', 0.2, 15.04, 0, [('bridge', 'bridge-1', 0.2, 2.6, 0.0), ('swing', 'brody', 6.6, 9.5, 0.8)]),
     ('shot-3-setup', 0.7, 15.04, 1.3, [
+        ('bridge', 'bridge-2', 0.7, 2.55, 0.3),
         ('course', 'sand-hollow', 8.0, 9.72, 0.0),
         ('course', 'dixie-red-hills', 9.72, 11.8, 0.6),
         ('course', 'sky-mountain', 11.8, 13.85, 0.6),
@@ -37,13 +38,24 @@ SHOTS = [
     ('shot-8-throw', 0.0, 14.54, 0, [('swing', 'jppearce', 1.35, 5.3, 2.7)]),
 ]
 
+# alternate camera angles: these shots are punched in to a tighter two-shot
+# (zoom, horizontal centre, vertical position), so back-to-back booth shots
+# read as different cameras instead of the same one jumping.
+ZOOM = {3: (1.16, 0.5, 0.25), 5: (1.16, 0.5, 0.25), 7: (1.18, 0.45, 0.25)}
+
 parts = []
 for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
     out = f'{S}/part{n}.mp4'
     length = tout - tin + pad
     inputs = ['-i', f'{I}/{name}.mp4']
-    fc = [f'[0:v]trim={tin}:{tout},setpts=PTS-STARTPTS,fps={FPS},tpad=stop_mode=clone:stop_duration={pad}[v0]',
-          f'[0:a]atrim={tin}:{tout},asetpts=PTS-STARTPTS,apad=pad_dur={pad},loudnorm=I=-16:TP=-2:LRA=7,aresample=48000[a]']
+    z = ''
+    if n in ZOOM:
+        k, cx, cy = ZOOM[n]
+        z = f',crop=iw/{k}:ih/{k}:(iw-iw/{k})*{cx}:(ih-ih/{k})*{cy},scale=1280:720:flags=lanczos,setsar=1'
+    fin_v = ',fade=t=in:st=0:d=0.8' if n == 1 else ''
+    fin_a = ',afade=t=in:st=0:d=0.5' if n == 1 else ''
+    fc = [f'[0:v]trim={tin}:{tout},setpts=PTS-STARTPTS,fps={FPS}{z},tpad=stop_mode=clone:stop_duration={pad}{fin_v}[v0]',
+          f'[0:a]atrim={tin}:{tout},asetpts=PTS-STARTPTS,apad=pad_dur={pad},loudnorm=I=-16:TP=-2:LRA=7,aresample=48000{fin_a}[a]']
     cur = 'v0'; nin = 1
     for j, (kind, key, a, b, src) in enumerate(cuts):
         a, b = max(0.0, a - tin), min(length, b - tin)
@@ -55,6 +67,10 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
             fc.append(f'[s{j}a]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,gblur=sigma=28,eq=brightness=-0.12:saturation=0.8[bg{j}]')
             fc.append(f'[s{j}b]scale=-2:720[fg{j}]')
             fc.append(f'[bg{j}][fg{j}]overlay=(W-w)/2:0[c{j}]')
+        elif kind == 'bridge':
+            inputs += ['-i', f'{I}/broll/{key}.mp4', '-loop', '1', '-i', f'{S}/bug.png']
+            vi, li = nin, nin + 1; nin += 2
+            fc.append(f'[{vi}:v]trim={src}:{src + d},setpts=PTS-STARTPTS,fps={FPS},tpad=stop_mode=clone:stop_duration=3[c{j}]')
         else:
             inputs += ['-i', f'{I}/broll/{key}.mp4', '-loop', '1', '-i', f'{S}/lt-c-{key}.png']
             vi, li = nin, nin + 1; nin += 2
@@ -81,9 +97,12 @@ parts.append(title)
 durs = [dur(p) for p in parts]
 inputs = sum((['-i', p] for p in parts), [])
 fc, off, v, a = [], 0.0, '0:v', '0:a'
+STING = {3, 7}   # a Buckle Up stinger over these joins
+stings = []
 for k in range(1, len(parts)):
     x = 0.6 if k == len(parts) - 1 else XF
     off += durs[k - 1] - x
+    if k in STING: stings.append(off + x / 2 - 0.45)
     fc.append(f'[{v}][{k}:v]xfade=transition=fade:duration={x}:offset={off:.3f}[vx{k}]')
     fc.append(f'[{a}][{k}:a]acrossfade=d={x}:c1=tri:c2=tri[ax{k}]')
     v, a = f'vx{k}', f'ax{k}'
@@ -91,15 +110,25 @@ total = off + durs[-1]
 title_at = off
 print(f'total {total:.2f}s, title at {title_at:.2f}s')
 
+# the stingers: a gold-edged panel sweeps across and covers the cut
+SI = len(parts) + 1
+for i, t0 in enumerate(stings):
+    fc.append(f"[{v}][{SI}:v]overlay=x='1280-(t-{t0:.3f})/0.9*3940':y=0:shortest=1:enable='between(t,{t0:.3f},{t0 + 0.9:.3f})'[vs{i}]")
+    v = f'vs{i}'
+print('stingers at', [round(s, 2) for s in stings])
+
 # music bed (ducks under the talking) and a low boom on the title
 fc.append(f'[{a}]asplit[dlg][key]')
 fc.append(f'[{len(parts)}:a]atrim=0:{total:.3f},volume=0.7,afade=t=out:st={total - 2.5:.3f}:d=2.5[mus]')
 fc.append('[mus][key]sidechaincompress=threshold=0.03:ratio=5:attack=80:release=900[duck]')
 fc.append(f"sine=f=52:d=2.4,volume=0.9,afade=t=out:st=0:d=2.4,adelay={int(title_at * 1000)}|{int(title_at * 1000)},aformat=channel_layouts=stereo[boom]")
 fc.append(f"anoisesrc=d=1.0:c=pink:a=0.25,highpass=f=400,lowpass=f=4000,afade=t=in:d=0.8,afade=t=out:st=0.8:d=0.2,adelay={int((title_at - 0.9) * 1000)}|{int((title_at - 0.9) * 1000)},aformat=channel_layouts=stereo[whoosh]")
-fc.append('[dlg][duck][boom][whoosh]amix=inputs=4:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]')
+for i, t0 in enumerate(stings):
+    fc.append(f"anoisesrc=d=0.9:c=pink:a=0.3,highpass=f=500,lowpass=f=5000,afade=t=in:d=0.4,afade=t=out:st=0.45:d=0.45,adelay={int(t0 * 1000)}|{int(t0 * 1000)},aformat=channel_layouts=stereo[sw{i}]")
+sw = ''.join(f'[sw{i}]' for i in range(len(stings)))
+fc.append(f'[dlg][duck][boom][whoosh]{sw}amix=inputs={4 + len(stings)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]')
 out = 'media/draft/cup-2027-booth.mp4'
-run(['ffmpeg', '-v', 'error', '-y', *inputs, '-i', f'{S}/piano.wav', '-filter_complex', ';'.join(fc),
+run(['ffmpeg', '-v', 'error', '-y', *inputs, '-i', f'{S}/piano.wav', '-loop', '1', '-i', f'{S}/stinger.png', '-filter_complex', ';'.join(fc),
      '-map', f'[{v}]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p',
      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out])
 print('done', out, f'{dur(out):.2f}s', f'{os.path.getsize(out) / 1e6:.1f} MB')
