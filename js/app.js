@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Wrapped';
+const APP_VERSION = 'Dec 25 · Reel + TV';
 const app = document.getElementById('app');
 
 let store;
@@ -2057,7 +2057,7 @@ const hasPicksContest = () => !SOLO && TRIPS.some((t) => t !== ACTIVE_TRIP && t.
 function picksRevealed() {
   const dc = store.config.draft || {};
   if (locked() || draft.stage === 'done' || draft.picks?.length) return true;
-  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + 2 * captainMs());
+  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + introMs() + 2 * captainMs());
 }
 
 // Picks lock when the first round's day comes or the first score is in.
@@ -2800,6 +2800,18 @@ function careerLine(pid) {
 function mountReveal(el, item) {
   const soundBtn = () => (audioUnlocked ? '🎵 Draft theme' : '🔊 Tap for music');
   el.style.setProperty('--c', item.color || '#16402b');
+  if (item.reel) {
+    el.innerHTML = `<div class="rv-reel"><video src="${item.reel}" playsinline preload="auto" ${audioUnlocked ? '' : 'muted'}></video>
+      ${audioUnlocked ? '' : '<button class="rv-sound rv-reel-sound">🔊 Tap for sound</button>'}</div>`;
+    const v = el.querySelector('video');
+    const start = () => { v.currentTime = Math.min((item.behind || 0) / 1000, Math.max(0, (v.duration || 61) - 0.5)); v.play().catch(() => {}); };
+    if (v.readyState >= 1) start(); else v.addEventListener('loadedmetadata', start, { once: true });
+    el.querySelector('.rv-reel-sound')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      unlockAudio().finally(() => { v.muted = false; v.play().catch(() => {}); e.target.remove(); });
+    });
+    return [];
+  }
   if (item.title) {
     el.innerHTML = `<div class="rv-intro show-all">
       <div class="rv-kicker">The Buckle Up Draft</div>
@@ -2815,10 +2827,10 @@ function mountReveal(el, item) {
     : h.photo ? `<img class="rv-media rv-photo" src="${h.photo}" alt="">` : '';
   const rep = item.report;
   const scout = rep ? `<div class="rv-scout">
-      <div class="rv-sl rv-scout-h">💪 Strengths</div>
-      ${rep.strengths.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}
-      <div class="rv-sl rv-scout-h">⚠️ Weaknesses</div>
-      ${rep.weaknesses.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}
+      <div class="rv-scout-col"><div class="rv-sl rv-scout-h">💪 Strengths</div>
+        ${rep.strengths.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}</div>
+      <div class="rv-scout-col"><div class="rv-sl rv-scout-h">⚠️ Weaknesses</div>
+        ${rep.weaknesses.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}</div>
       <div class="rv-sl rv-scout-who">Who is it? 🤔</div>
     </div>` : '';
   el.innerHTML = `
@@ -2935,6 +2947,8 @@ function queueReveal(item) {
 const CAPTAIN_STEP_MS = 28000; // each captain's moment (and the "picks first" card)
 // With a scouting report to read first, a captain's moment runs longer.
 const captainMs = () => (ACTIVE_TRIP.DRAFT_KIT ? 40000 : CAPTAIN_STEP_MS);
+// The opening hype reel (trips with DRAFT_INTRO), before the captains.
+const introMs = () => ACTIVE_TRIP.DRAFT_INTRO?.ms || 0;
 let stageEl = null;
 let stageKey = null;
 let stageTimers = [];
@@ -2949,6 +2963,7 @@ const PICK_STEP_MS = 9000;
 function preDraftSteps() {
   const caps = captainReveals();
   const steps = [{ item: caps[0], ms: captainMs() }, { item: caps[1], ms: captainMs() }];
+  if (introMs()) steps.unshift({ item: { reel: ACTIVE_TRIP.DRAFT_INTRO.video, color: '#07120c' }, ms: introMs() });
   if (hasPicksContest()) {
     const picks = store.config.picks || {};
     const who = PLAYER_IDS.filter((p) => picks[p]?.at);
@@ -3292,6 +3307,11 @@ function loadingReports() {
   return true;
 }
 
+// TV mode (?tv=1): the room fills the screen with no buttons, for a laptop or
+// TV browser showing the draft; picks are still made on the captains' phones.
+const TV = new URLSearchParams(globalThis.location?.search || '').has('tv');
+if (TV) document.documentElement.classList.add('tv');
+
 function syncStage() {
   const sc = tueScene() || draftScene();
   if (sc && loadingReports()) return;
@@ -3329,12 +3349,13 @@ function syncStage() {
     else item = pickReveal(sc.n);
     // A reveal with a scouting report to read takes longer to play out.
     const fresh = behind < (item.report ? 24000 : 12000);
-    if (!item.title) item = { ...item, skipIntro: !fresh, behind };
+    if (item.reel) item = { ...item, behind };
+    else if (!item.title) item = { ...item, skipIntro: !fresh, behind };
     // A looping song ends at the next reveal; a title card lets it play out.
-    if (item.title) { if (audioEl) audioEl.loop = false; } else if (!item.vs) stopThemeLoop();
+    if (item.title || item.reel) { if (audioEl) audioEl.loop = false; if (item.reel) audioEl?.pause(); } else if (!item.vs) stopThemeLoop();
     stageTimers = mountReveal(stageEl.querySelector('.rv-scene'), item);
     stageEl.style.setProperty('--c', item.color || '#16402b');
-    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === 0;
+    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === (introMs() ? 1 : 0);
     if (fresh && opener) playTheme(behind);
     pickSheetOpen = false;
     prefetchClips();
@@ -3378,7 +3399,8 @@ function renderStageBar(sc) {
   } else if (draft.stage === 'done') {
     html = `<span>🎉 Draft complete</span><button class="rv-btn" data-stage="hide">See the teams</button>`;
   } else if (sc.kind === 'captains' && sc.step < sc.last) {
-    html = `<span>${sc.step < 2 ? '🎬 Captains Reveal' : '🔮 Picks &amp; Odds'}</span>${hide}`;
+    const first = introMs() ? 1 : 0;
+    html = `<span>${sc.step < first ? '🎬 Buckle Up Cup' : sc.step < first + 2 ? '🎬 Captains Reveal' : '🔮 Picks &amp; Odds'}</span>${hide}`;
   } else {
     const on = draft.captains[draft.turn];
     const n = draft.picks.length + 1;
