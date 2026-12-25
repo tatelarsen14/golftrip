@@ -60,8 +60,11 @@ export function hardestHoles(config, roundId, holes, n) {
 // above the lowest handicap in the match gets STROKES_PER_NINE on the nine.
 function matchStrokes(config, roundId, holes, players) {
   const low = Math.min(...players.map((p) => hcpOf(config, p)));
-  // A nine gets STROKES_PER_NINE; a shorter stretch (Sixes) gets its share.
-  const n = holes.length >= 9 ? STROKES_PER_NINE : Math.round((STROKES_PER_NINE * holes.length) / 9);
+  // A trip can set `strokeRate` (strokes per hole, rounded up: 0.5 gives 3 on
+  // 6 holes, 5 on 9, 9 on 18). Otherwise a nine gets STROKES_PER_NINE and a
+  // shorter stretch (Sixes) its share.
+  const n = config.strokeRate ? Math.ceil(holes.length * config.strokeRate)
+    : holes.length >= 9 ? STROKES_PER_NINE : Math.round((STROKES_PER_NINE * holes.length) / 9);
   const where = hardestHoles(config, roundId, holes, n);
   const out = {};
   for (const p of players) if (hcpOf(config, p) > low && where.length) out[p] = where;
@@ -139,11 +142,12 @@ export function buildMatches(config) {
           // `full`), points by finish.
           const players = [...g.players];
           const all = nine.full ? holesOf(round) : holes;
-          const strokes = nine.full ? mergeStrokes(matchStrokes(config, round.id, front, players), matchStrokes(config, round.id, back, players))
-            : matchStrokes(config, round.id, holes, players);
+          const strokes = nine.full && !config.strokeRate && all.length === 18
+            ? mergeStrokes(matchStrokes(config, round.id, front, players), matchStrokes(config, round.id, back, players))
+            : matchStrokes(config, round.id, all, players);
           matches.push({
-            ...base, holes: all, id: `${round.id}-g${gi + 1}-n${ni + 1}-stroke`, type: 'ninestroke',
-            label: `Stroke play · ${nine.full ? `${all.length} holes` : nn} · ${nine.places.join('-')}`, places: [...nine.places],
+            ...base, holes: all, id: `${round.id}-g${gi + 1}-n${ni + 1}-stroke`, type: 'ninestroke', bonus: !!nine.bonus,
+            label: nine.label || `Stroke play · ${nine.full ? `${all.length} holes` : nn} · ${nine.places.join('-')}`, places: [...nine.places],
             sides: players.map((p) => ({ team: -1, players: [p] })),
             strokes,
           });
@@ -637,7 +641,19 @@ export function resolveConfig(config, scores) {
   const earlier = [];
   for (const round of resolved.rounds) {
     if (!round.enabled || round.format === 'stroke') continue;
-    if (round.format === 'nines') { // fixed matchups: nothing to fill in
+    if (round.format === 'nines') {
+      // A `seed` stretch waits until everything before it is final, then takes
+      // its matchups from the standings (see seedNine).
+      round.groups.forEach((g) => {
+        g.nines = g.nines.map((nine, ni) => {
+          if (!nine.seed) return nine;
+          const before = { ...round, groups: [{ ...g, nines: g.nines.slice(0, ni) }] };
+          const prior = buildMatches({ ...resolved, rounds: [...earlier, before] });
+          const ready = prior.length > 0 && prior.every((m) => computeMatch(m, scores[m.roundId]).done);
+          if (!ready) return { ...nine, pending: true };
+          return seedNine(nine, soloTable(prior, scores, g.players).map((r) => r.id));
+        });
+      });
       earlier.push(round);
       continue;
     }
@@ -716,6 +732,14 @@ function computeNineStroke(match, roundScores) {
     played, remaining: match.holes.length - played, done, leader: lead, up: 0, status,
     points: done ? share : null, projected, totals, place, holes: [],
   };
+}
+
+// Matchups set by the standings (1st to 4th): 'bb14' is a best ball, 1st & 4th
+// v 2nd & 3rd; 'singles12' is singles 1st v 2nd and 3rd v 4th (worth `weight`).
+export function seedNine(nine, [p1, p2, p3, p4]) {
+  const { seed, pending, ...rest } = nine;
+  if (seed === 'bb14') return { ...rest, a: [p1, p4], b: [p2, p3], singles: [], seeded: seed };
+  return { ...rest, singles: [{ a: p1, b: p2 }, { a: p3, b: p4 }], weight: nine.weight || 2, seeded: seed };
 }
 
 // Points table from a set of matches: points, then fewest strokes over the

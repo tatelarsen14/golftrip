@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Torrey';
+const APP_VERSION = 'Dec 25 · Torrey format';
 const app = document.getElementById('app');
 
 let store;
@@ -168,6 +168,7 @@ const FORMAT_LABELS = { stroke: SOLO ? 'Stroke play' : 'Captain Round', match: '
 
 // A round's format by name: Sixes and 18-hole stroke play are kinds of `nines`.
 function formatLabel(round) {
+  if (round.label) return round.label;
   const first = round.groups?.[0]?.nines?.[0];
   if (round.format === 'nines' && first?.from) return 'Sixes';
   if (round.format === 'nines' && first?.full) return 'Stroke play';
@@ -1038,6 +1039,8 @@ function soloPoints(config, scores) {
 
 // One player's matches on a nine, for the countdown: who they're with and who they play.
 function nineLine(nine, me, label) {
+  if (nine?.from) label = `Holes ${nine.from}–${nine.to}`;
+  if (nine?.seed) return `${label}: ${nine.note || 'set by the standings'}`;
   if (nine?.stroke) return `${nine.full ? '18 holes' : label}: all four stroke play, ${nine.places.join('-')} points`;
   if (nine?.game) {
     const mine = nine.a.includes(me) ? nine.a : nine.b;
@@ -1047,7 +1050,7 @@ function nineLine(nine, me, label) {
   if (!nine?.singles) return label;
   if (!nine.a) {
     const s = nine.singles.find((x) => x.a === me || x.b === me);
-    return `${label}: championship singles${s ? ` v ${esc(playerName(s.a === me ? s.b : s.a))}` : ''} · ${nine.weight} pts`;
+    return `${label}: ${nine.weight > 1 ? 'championship ' : ''}singles${s ? ` v ${esc(playerName(s.a === me ? s.b : s.a))}` : ''}${nine.weight > 1 ? ` · ${nine.weight} pts` : ''}`;
   }
   const mine = nine.a.includes(me) ? nine.a : nine.b;
   const opp = mine === nine.a ? nine.b : nine.a;
@@ -1075,7 +1078,13 @@ function renderSoloBoard() {
     b.birdies - a.birdies || playerName(a.id).localeCompare(playerName(b.id))));
   const started = table.some((r) => r.played);
   // Most a player can win: 2 a nine (best ball + singles), or the championship nine's singles.
-  const total = rounds.reduce((a, r) => a + r.groups[0].nines.reduce((x, n) => x + (n.stroke ? n.places[0] : n.game ? 1 : 2), 0), 0);
+  const pts = (n) => {
+    if (n.stroke) return n.places[0];
+    if (n.game) return 1;
+    if (n.seed) return n.seed === 'bb14' ? 1 : n.weight || 2;
+    return (n.a ? 1 : 0) + (n.singles?.length ? n.weight || 1 : 0);
+  };
+  const total = rounds.reduce((a, r) => a + r.groups[0].nines.reduce((x, n) => x + pts(n), 0), 0);
   const rows = table.map((r, i) => {
     // Ranked on points alone; the strokes tiebreak only shows (below) if it decides the winner.
     const same = (x) => x.points === r.points;
@@ -1106,8 +1115,9 @@ function renderSoloBoard() {
       <div class="bc-top"><span>${esc(TRIP.name)} · ${esc(formatLabel(round))}</span>
         ${ms.some((m) => m.result.played > 0 && !m.result.done) ? '<span class="bc-live">LIVE</span>' : ''}</div>
       ${round.groups.map((g, gi) => (g.nines || []).map((n, ni) => `
-        <div class="bc-session"><span>${roundDay(round)} · ${esc(round.course)}</span><span>${n.full ? '18 holes' : n.from ? `Holes ${n.from}–${n.to}` : `${ni ? 'Back' : 'Front'} 9`}</span></div>
-        ${ms.filter((m) => m.match.group === gi && m.match.nine === ni).map((m) => broadcastCard(config, m.match, m.result)).join('')}`).join('')).join('')}
+        <div class="bc-session"><span>${roundDay(round)} · ${esc(round.course)}</span><span>${n.full ? (n.label || '18 holes') : n.from ? `Holes ${n.from}–${n.to}` : `${ni ? 'Back' : 'Front'} 9`}</span></div>
+        ${n.seed ? `<div class="card tbd"><div class="tbd-title">Set by the standings</div><p>${esc(n.note || '')}</p></div>`
+          : ms.filter((m) => m.match.group === gi && m.match.nine === ni).map((m) => broadcastCard(config, m.match, m.result)).join('')}`).join('')).join('')}
     </div>`;
   }
 
@@ -1128,7 +1138,8 @@ function renderSoloBoard() {
       <div class="info-toggles">
         <button class="info-btn ${ui.info === 'format' ? 'on' : ''}" data-action="info" data-id="format">Format ${ui.info === 'format' ? '▴' : '▾'}</button>
       </div>
-      ${ui.info === 'format' ? `<div class="info-panel">
+      ${ui.info === 'format' && ACTIVE_TRIP.FORMAT_HTML ? `<div class="info-panel">${ACTIVE_TRIP.FORMAT_HTML(total)}</div>`
+        : ui.info === 'format' ? `<div class="info-panel">
         <p><b>Everyone for themselves.</b> ${rounds.some((r) => r.groups[0]?.nines?.[0]?.from) ? `<b>Saturday at ${esc(rounds.find((r) => r.groups[0]?.nines?.[0]?.from).course)}</b> is Sixes: a new partner every 6 holes and a new 2 v 2 game each time.</p>
         <ul>
           <li><b>Holes 1–6, best ball:</b> the lower score on each team counts.</li>
@@ -1677,7 +1688,15 @@ function segmentLabel(round, hole) {
   }
   if (round.format === 'nines' && round.groups[0]?.nines?.[0]?.full) return ['Stroke play', `${holesOf(round).length}-hole stroke play`];
   const six = round.format === 'nines' && round.groups[0]?.nines?.find((n) => n.from && hole >= n.from && hole <= n.to);
-  if (six) return [GAME_LABELS[six.game], `Holes ${six.from}–${six.to} · ${GAME_LABELS[six.game]}`];
+  if (six) {
+    const what = six.game ? GAME_LABELS[six.game] : six.seed ? 'TBD' : six.a ? 'Best Ball' : 'Singles';
+    return [what, `Holes ${six.from}–${six.to} · ${what}`];
+  }
+  if (round.format === 'nines' && round.label) {
+    const n = round.groups[0].nines.filter((x) => !x.full)[isFront ? 0 : 1];
+    const what = !n ? round.label : n.stroke ? 'Stroke play' : n.seed ? 'TBD' : n.a ? 'Best Ball' : n.weight > 1 ? 'Championship Singles' : 'Singles';
+    return [what, `${isFront ? 'Front' : 'Back'} 9 · ${what}`];
+  }
   if (round.format === 'nines') return ['Best ball + singles', `${isFront ? 'Front' : 'Back'} 9 matches`];
   if (round.format === 'escalating') return isFront ? ['Singles · 1 pt', 'Front 9 singles'] : [`Singles · ${ESCALATING_BACK_POINTS} pt${ESCALATING_BACK_POINTS === 1 ? '' : 's'}`, 'Back 9 singles'];
   return isFront ? ['Best Ball', 'Best ball match'] : ['Singles', 'Singles matches'];
@@ -1708,7 +1727,7 @@ function renderEntry() {
 
   // Holes where someone in this group gets a handicap stroke.
   const strokeHoles = new Set(buildMatches(config)
-    .filter((m) => m.roundId === round.id && m.group === ui.group)
+    .filter((m) => m.roundId === round.id && m.group === ui.group && !m.bonus)
     .flatMap((m) => Object.values(m.strokes || {}).flat()));
   const holeBtns = all.map((h) => {
     const complete = players.every((p) => roundScores[p.id]?.[h]);
@@ -1726,7 +1745,7 @@ function renderEntry() {
   // none per hole: 12s just take strokes off the total).
   const segmentMatches = buildMatches(config)
     .filter((m) => m.roundId === round.id && (m.group === ui.group || m.group === -1) && m.holes.includes(hole));
-  const getsStroke = new Set(segmentMatches.filter((m) => !isTeamMatch(m))
+  const getsStroke = new Set(segmentMatches.filter((m) => !isTeamMatch(m) && !m.bonus)
     .flatMap((m) => Object.entries(m.strokes || {}).filter(([, hs]) => hs.includes(hole)).map(([pid]) => pid)));
   // Quicksands: 12s have their strokes off the total from the start, so no stroke holes.
   const off = segmentMatches.filter((m) => m.allowance).flatMap((m) => Object.keys(m.allowance))

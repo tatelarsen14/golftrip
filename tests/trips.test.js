@@ -235,3 +235,39 @@ test('Torrey Pines: South 72, North 9 (36), North 72; the Cup is still set up fo
   assert.deepEqual(t.PLAYERS.map((p) => p.name), ['Tate', 'Garrett', 'Bracken', 'Bronson']);
   assert.ok(!TRIPS.find((x) => x.ID === 'buckle-up-2027').LOCKED);
 });
+
+test('Torrey Pines: singles every 6, seeded best ball and singles, 3-2-1-0 finale, low net round points; Bracken as a 12', () => {
+  const t = TRIPS.find((x) => x.ID === 'torrey-2027');
+  const ids = t.PLAYERS.map((p) => p.id);
+  const pars = t.DEFAULT_CONFIG.pars;
+  const card = (rid, tw = {}) => Object.fromEntries(Object.entries(pars[rid]).map(([h, p]) => [h, p + (tw[h] || 0)]));
+  let ms = buildMatches(resolveConfig(t.DEFAULT_CONFIG, {}));
+  // Before any scores: 6 South singles + 3 low-round points + the finale; the seeded nines wait.
+  assert.equal(ms.length, 10);
+  const south = ms.filter((m) => m.roundId === 'south' && m.type === 'singles');
+  assert.equal(new Set(south.map((m) => [m.sides[0].players[0], m.sides[1].players[0]].sort().join('|'))).size, 6);
+  assert.deepEqual(south[0].strokes.bracken, [1, 4, 6]); // 3 on the hardest of holes 1-6
+  assert.equal(ms.find((m) => m.roundId === 'south' && m.bonus).strokes.bracken.length, 9);
+
+  // Tate birdies everything; Garrett pars; Bronson bogeys a hole a six; Bracken bogeys everything (net par-ish).
+  const tw = { tate: Object.fromEntries([...Array(18)].map((_, i) => [i + 1, -1])), garrett: {}, bronson: { 2: 1, 8: 1, 14: 1 },
+    bracken: Object.fromEntries([...Array(18)].map((_, i) => [i + 1, 1])) };
+  const scores = { south: Object.fromEntries(ids.map((p) => [p, card('south', tw[p])])) };
+  let r = resolveConfig(t.DEFAULT_CONFIG, scores);
+  const n9 = r.rounds.find((x) => x.id === 'north9').groups[0].nines[0];
+  const order = soloTable(buildMatches(r).filter((m) => m.roundId === 'south'), scores, ids).map((x) => x.id);
+  assert.equal(order[0], 'tate');
+  assert.deepEqual(n9.a, [order[0], order[3]]);
+  assert.deepEqual(n9.b, [order[1], order[2]]);
+  assert.equal(buildMatches(r).find((m) => m.roundId === 'north9' && m.type === 'bestball').strokes.bracken.length, 5); // 5 on a nine
+  // Wednesday's front waits for the North 9, then it's 1v2 and 3v4 for 2 points.
+  assert.ok(r.rounds.find((x) => x.id === 'north').groups[0].nines[0].pending);
+  scores.north9 = Object.fromEntries(ids.map((p) => [p, card('north9', tw[p])]));
+  r = resolveConfig(t.DEFAULT_CONFIG, scores);
+  const wed = r.rounds.find((x) => x.id === 'north').groups[0].nines[0];
+  assert.equal(wed.weight, 2);
+  assert.equal(wed.singles.length, 2);
+  // 12 points max: 3 + 1, 1 + 1, 2 + 3 + 1.
+  const max = r.rounds.reduce((a, x) => a + x.groups[0].nines.reduce((s, n) => s + (n.stroke ? n.places[0] : n.a ? 1 : (n.weight || 1)), 0), 0);
+  assert.equal(max, 12);
+});

@@ -95,8 +95,12 @@ with `?trip=<id>` (the Trip tab lists them all under "All trips").
 
 - **Torrey Pines** (`torrey-2027`, current): Jan 4-6, 2027 in San Diego, Tate,
   Garrett, Bracken and Bronson. Tue: the South (18, 8:40 AM) and 9 on the North
-  (1:15 PM, assumed the front 9); Wed: the North (18, 8:55 AM). `MODE: 'solo'`,
-  straight stroke play for now (format TBD), no skins yet. Pars and handicaps
+  (1:15 PM, assumed the front 9); Wed: the North (18, 8:55 AM). `MODE: 'solo'`:
+  South singles every 6 holes (play all three); North 9 best ball seeded 1st &
+  4th v 2nd & 3rd; Wed front championship singles 1v2, 3v4 (2 pts); Wed back
+  stroke play 3-2-1-0; 1 pt for the low net round on each of the three rounds.
+  12 points max. Bracken is a 12 at `strokeRate: 0.5` (a stroke every 2 holes,
+  rounded up). Seeded nines (`seed`) wait for the standings. No skins. Pars and handicaps
   from GolfPass (the North's handicaps differ between sources). Flight, hotel
   and car times are on the Trip tab; confirmation numbers are left out (public code).
 - The current trip is the soonest one that isn't locked, so the Cup takes over
