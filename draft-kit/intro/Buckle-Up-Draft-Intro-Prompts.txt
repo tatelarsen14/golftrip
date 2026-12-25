@@ -1,0 +1,177 @@
+BUCKLE UP DRAFT - BROADCAST BOOTH INTRO (9 SHOTS, ~90 SECONDS)
+Plays right after the hype reel. Copy one whole block per shot.
+
+HOW TO DO IT IN OPENART
+1. Make the two announcers first (one time): generate an image from each character
+   description below and save it as a "consistent character" (Jim Pantz, Nick Faldough).
+2. For each shot: pick a video model that does talking + audio (Veo 3, Sora 2, or Kling
+   with lip sync), set 16:9 landscape, attach both characters, paste the block.
+3. Make 2-3 versions of each shot and keep the best one.
+4. If a line comes out garbled or rushed, cut a few words and regenerate.
+5. Stitch all 9 in CapCut in order, add a soft piano bed underneath (low), export 16:9,
+   and send the final video to Claude.
+
+======================================================================
+CHARACTER IMAGES (step 1)
+======================================================================
+
+JIM PANTZ
+Photorealistic portrait of a TV golf announcer named Jim Pantz: man in his 60s,
+silver side-parted hair, warm gentle smile, green blazer, crisp white shirt, gold
+tie, reading glasses hanging on a chain. Seated at a broadcast desk in a
+wood-paneled booth, soft warm late-afternoon light, CBS golf broadcast look. 16:9.
+
+NICK FALDOUGH
+Photorealistic portrait of a TV golf analyst named Nick Faldough: tall man in his
+60s, British, short grey hair, navy blazer, pink tie, one eyebrow raised with a dry
+sarcastic expression. Seated at a broadcast desk in a wood-paneled booth, soft warm
+late-afternoon light, CBS golf broadcast look. 16:9.
+
+======================================================================
+SHOT 1 - COLD OPEN (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, shot like a
+real Masters telecast with slow smooth camera moves and green-and-gold broadcast
+graphics. Calm, hushed, reverent tone.
+SET: Wood-paneled TV booth with a big window overlooking a southern Utah desert golf
+course: emerald fairways, red rock cliffs, snow-dusted mountains. Green-and-gold desk,
+two microphones, a plate of pimento cheese sandwiches, a small desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+SCENE: Slow aerial drone shot over red rock desert golf holes at golden hour, then a
+smooth cut into the booth. Jim Pantz looks into the camera, hands folded.
+JIM PANTZ (hushed): "Hello, friends. And welcome... to St. George, Utah. The Buckle
+Up Cup. A tradition... unlike any other."
+Soft piano music. Lower-third graphic: "JIM PANTZ · CBS SPORTS".
+
+======================================================================
+SHOT 2 - THE CEO (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, slow camera moves, green-and-gold graphics. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic, raises one eyebrow.
+SCENE: Two-shot at the desk. Jim places a hand on his heart.
+JIM PANTZ (hushed): "None of this happens without one man. The CEO of Buckle Up
+Golf... Brody. B.K."
+NICK FALDOUGH: "Built an empire, Jim. Still refuses to move up north."
+JIM PANTZ: "Thank you, Brody."
+
+======================================================================
+SHOT 3 - THE SETUP (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, slow camera moves, green-and-gold graphics. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic.
+SCENE: Medium two-shot, the course glowing through the window behind them.
+NICK FALDOUGH: "Four days. Four golf courses. Eight men. One Cup."
+JIM PANTZ (hushed): "Sand Hollow. Dixie Red Hills. Sky Mountain. Copper Rock."
+Gold graphic: the four course names appear one at a time.
+
+======================================================================
+SHOT 4 - GARRETT (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, slow camera moves, green-and-gold graphics. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic, raises one eyebrow.
+SCENE: Close-up on Nick Faldough holding an index card, eyebrow raised, then Jim.
+NICK FALDOUGH: "Garrett. Rough stretch with the swing last year... but sources say
+he's found something. He played Pebble Beach. He just played Torrey Pines."
+JIM PANTZ (whisper): "He says... he's back."
+
+======================================================================
+SHOT 5 - GARRETT, PART 2 (~8s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, slow camera moves. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic.
+SCENE: Two-shot. Nick leans back in his chair.
+NICK FALDOUGH: "Pebble. Torrey. The man is in U.S. Open form, Jim."
+JIM PANTZ (hushed): "A real threat."
+NICK FALDOUGH (quietly): "As long as he doesn't putt."
+
+======================================================================
+SHOT 6 - MIKE (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, slow camera moves. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic.
+SCENE: Two-shot. Nick reads an index card, then lowers it slowly.
+NICK FALDOUGH: "Mike. Lowest handicap in the field. One point two. Has never won
+the Buckle Up Cup."
+JIM PANTZ (pained whisper): "Team Mike, last year... no further explanation needed."
+Both look down solemnly. A single sad violin note plays.
+
+======================================================================
+SHOT 7 - STORYLINES (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, quick cuts between the two men. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic.
+SCENE: Nick flips through index cards, Jim reacts.
+NICK FALDOUGH: "DM: a hole-in-one at Bountiful Ridge. Jonah: ninety-two rounds last
+year. And Josh..." (pauses, lowers the card) "...no sausage before eleven A.M."
+JIM PANTZ (nodding gravely): "Doctor's orders."
+
+======================================================================
+SHOT 8 - TATE, THE CALL-UP (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, warm golden-hour light, Masters
+telecast look, slow push-in on Jim. Calm, hushed, emotional tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course, green-and-gold
+desk with two microphones, pimento cheese sandwiches, desk sign "BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic.
+SCENE: Jim gets emotional and dabs his eye with a handkerchief. Nick looks unimpressed.
+JIM PANTZ (hushed): "And a sleeper. Tate has never played in a Buckle Up Cup. Called
+up from the minors. Years of waiting..."
+NICK FALDOUGH: "He built the app, Jim. Bit of a conflict of interest."
+
+======================================================================
+SHOT 9 - THROW TO THE DRAFT (~10s)
+======================================================================
+Photorealistic CBS-style golf broadcast, 16:9, sunset light, Masters telecast look,
+slow push-in. Calm, hushed tone.
+SET: Wood-paneled TV booth, big window over a red rock desert golf course at sunset,
+green-and-gold desk with two microphones, pimento cheese sandwiches, desk sign
+"BUCKLE UP CUP".
+JIM PANTZ: 60s, silver side-parted hair, green blazer, gold tie, glasses on a chain,
+soft hushed voice.
+NICK FALDOUGH: tall, 60s, British accent, short grey hair, navy blazer, pink tie,
+dry sarcastic.
+SCENE: The sun sets behind them through the window. Jim looks into the camera.
+JIM PANTZ (hushed): "The captains are set. The cards are in. Buckle up, friends...
+the draft... starts now."
+Nick quietly takes a bite of a pimento cheese sandwich. Fade to black.
+Gold text appears: "THE BUCKLE UP DRAFT".
