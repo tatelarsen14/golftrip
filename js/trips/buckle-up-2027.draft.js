@@ -99,3 +99,14 @@ export const REPORTS = {
     ]
   }
 };
+
+// From the Buckle Up Golf 2026 Wrapped slides: handicap start and end of the
+// year, and any 2026 award. On each player's draft card after the name drops.
+export const WRAPPED = {
+  jonah: { hcp: [5.8, 3.0], awards: ['📈 Most improved'] },
+  josh: { hcp: [8.3, 5.9] },
+  mike: { hcp: [3.6, 1.2], awards: ['💀 Biggest choke of the year: Team Mike. No further explanation needed.'] },
+  brody: { hcp: [6.1, 4.1] },
+  jppearce: { hcp: [6.6, 4.9] },
+  dm: { hcp: [15.8, 15.2], awards: ['⛳ Shot of the year: hole-in-one, Bountiful Ridge #5'] },
+};

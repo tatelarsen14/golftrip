@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 25 · Draft reports';
+const APP_VERSION = 'Dec 25 · Wrapped';
 const app = document.getElementById('app');
 
 let store;
@@ -2786,7 +2786,10 @@ function careerLine(pid) {
   const p = historyBook().book.players[pid];
   const bits = p && (p.w + p.l + p.h || p.avg) ? [`${p.w}-${p.l}-${p.h} in matches`, p.avg ? `${p.avg.toFixed(1)} avg` : '', p.titles.length ? `🏆 ${p.titles.map((x) => esc(x.trip)).join(', ')}` : ''].filter(Boolean)
     : ['No data yet'];
-  return `<div class="rv-report"><span>Career</span>${bits.join(' · ')}</div>`;
+  const w = draftWrapped[pid];
+  const wrapped = w ? `<div class="rv-report"><span>2026 Wrapped</span>Handicap ${w.hcp[0].toFixed(1)} → ${w.hcp[1].toFixed(1)}
+    (${(w.hcp[1] - w.hcp[0] > 0 ? '+' : '−') + Math.abs(w.hcp[1] - w.hcp[0]).toFixed(1)})${(w.awards || []).map((a) => `<br>${esc(a)}`).join('')}</div>` : '';
+  return `<div class="rv-report"><span>Career</span>${bits.join(' · ')}</div>${wrapped}`;
 }
 
 // Fills `el` with one reveal and plays it: the drumroll lines, then the name
@@ -3278,11 +3281,12 @@ function makeTueMove(pid) {
 // A trip's draft-night evaluations, loaded the first time the room opens so
 // they aren't in the app before then.
 let draftReports;
+let draftWrapped = {};
 const reportFor = (pid) => draftReports?.[pid] || null;
 function loadingReports() {
   if (!ACTIVE_TRIP.DRAFT_KIT || draftReports !== undefined) return false;
   draftReports = null;
-  import(ACTIVE_TRIP.DRAFT_KIT).then((m) => { draftReports = m.REPORTS || {}; })
+  import(ACTIVE_TRIP.DRAFT_KIT).then((m) => { draftReports = m.REPORTS || {}; draftWrapped = m.WRAPPED || {}; })
     .catch(() => { draftReports = {}; })
     .finally(() => { stageKey = null; syncStage(); });
   return true;
