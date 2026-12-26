@@ -58,8 +58,16 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
     fc = [f'[0:v]trim={tin}:{tout},setpts=PTS-STARTPTS,fps={FPS}{z},tpad=stop_mode=clone:stop_duration={pad}{fin_v}[v0]',
           f'[0:a]atrim={tin}:{tout},asetpts=PTS-STARTPTS,apad=pad_dur={pad},loudnorm=I=-16:TP=-2:LRA=7,aresample=48000{fin_a}[a]']
     cur = 'v0'; nin = 1
+    # Back-to-back course photos dissolve into each other: each one holds
+    # DISSOLVE past its end under the next one fading in, so the booth never
+    # flashes through for a frame between them.
+    DISSOLVE = 0.35
     for j, (kind, key, a, b, src) in enumerate(cuts):
         a, b = max(0.0, a - tin), min(length, b - tin)
+        nxt = cuts[j + 1] if j + 1 < len(cuts) else None
+        into_next = kind == 'course' and nxt and nxt[0] == 'course' and abs(nxt[2] - tin - b) < 0.01
+        from_prev = kind == 'course' and j > 0 and cuts[j - 1][0] == 'course' and abs(cuts[j - 1][3] - tin - a) < 0.01
+        if into_next: b = min(length, b + DISSOLVE)
         d = b - a
         if kind == 'swing':
             inputs += ['-i', f'media/draft/{key}.mp4', '-loop', '1', '-i', f'{S}/lt-{key}.png']
@@ -75,7 +83,8 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
         else:
             inputs += ['-i', f'{I}/broll/{key}.mp4', '-loop', '1', '-i', f'{S}/lt-c-{key}.png']
             vi, li = nin, nin + 1; nin += 2
-            fc.append(f'[{vi}:v]trim={src}:{src + d},setpts=PTS-STARTPTS,fps={FPS},tpad=stop_mode=clone:stop_duration=3[c{j}]')
+            fade = f',format=rgba,fade=t=in:st=0:d={DISSOLVE}:alpha=1' if from_prev else ''
+            fc.append(f'[{vi}:v]trim={src}:{src + d},setpts=PTS-STARTPTS,fps={FPS},tpad=stop_mode=clone:stop_duration=3{fade}[c{j}]')
         fc.append(f'[{li}:v]format=rgba,trim=0:{d},setpts=PTS-STARTPTS,fade=t=in:st=0.25:d=0.25:alpha=1[l{j}]')
         fc.append(f'[c{j}][l{j}]overlay=0:0:shortest=1,trim=0:{d},setpts=PTS-STARTPTS+{a}/TB[x{j}]')
         fc.append(f"[{cur}][x{j}]overlay=0:0:eof_action=pass:enable='between(t,{a},{b - 0.001})'[v{j + 1}]")
@@ -92,8 +101,8 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
 BUMPERS = {
     2: ['brody-putt'],
     4: ['garrett-putt', 'garrett-easy'],
-    5: ['mike-knees'],
-    6: ['dm-eagle-a', 'dm-eagle-b', 'jonah-holeout'],
+    5: ['mike-putt', 'mike-throw'],
+    6: ['dm-drive', 'jonah-holeout'],
     7: ['tate-eagle'],
 }
 # a title over a bumper (image, from, to) and a short hold at its end so the
