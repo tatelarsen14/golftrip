@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · Voice-over';
+const APP_VERSION = 'Dec 26 · Voice-over lines';
 const app = document.getElementById('app');
 
 let store;
@@ -2913,15 +2913,15 @@ function mountReveal(el, item) {
   };
   if (item.skipIntro) drop();
   else if (item.voice) {
-    // Read aloud: the lines come up as the voice reads them, and the name
-    // drops as it's said.
+    // Read aloud: each line comes up just after the voice says it, and the
+    // name drops as it's said.
     const v = item.voice;
     const late = item.behind || 0;
     at(Math.max(0, 400 - late), () => el.querySelector('.rv-l1').classList.add('show'));
     at(Math.max(0, v.l2 - late), () => el.querySelector('.rv-l2').classList.add('show'));
     const lines = [...el.querySelectorAll('.rv-sl')];
     const [r0, r1] = v.rep;
-    lines.forEach((li, i) => at(Math.max(0, r0 + ((r1 - r0) * i) / Math.max(1, lines.length - 1) - late), () => li.classList.add('show')));
+    lines.forEach((li, i) => at(Math.max(0, (v.lines?.[i] ?? r0 + ((r1 - r0) * i) / Math.max(1, lines.length - 1)) - late), () => li.classList.add('show')));
     at(Math.max(0, v.drop - late), drop);
   } else {
     // The draft (captains and picks) gets a drumroll twice as long.

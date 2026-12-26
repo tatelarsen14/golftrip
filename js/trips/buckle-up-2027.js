@@ -69,39 +69,41 @@ export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
 // his scouting report and name call, mixed by draft-kit/voiceover/mix.py.
 // 'pick' plays on his pick; 'cap' (with the "Ladies and gentlemen" opener)
 // if he is the first captain revealed. Times in ms from the start of the track:
-// l2 = second drumroll line, rep = report read [start, end], drop = name said.
+// l2 = second drumroll line, rep = report read [start, end], drop = name said,
+// lines = when each report line comes up, just after he's said it (Strengths,
+// three strengths, Weaknesses, three weaknesses, "Who is it?").
 export const DRAFT_VOICE = {
   jonah: {
-    pick: { src: 'media/draft/vo/jonah.m4a', ms: 34700, l2: 1500, rep: [3000, 29200], drop: 33320 },
-    cap: { src: 'media/draft/vo/jonah-cap.m4a', ms: 41900, l2: 8700, rep: [10200, 36400], drop: 40520 },
+    pick: { src: 'media/draft/vo/jonah.m4a', ms: 34700, l2: 1500, rep: [3000, 29200], drop: 33320, lines: [3000, 8640, 13400, 18850, 20540, 22080, 23550, 29060, 29500] },
+    cap: { src: 'media/draft/vo/jonah-cap.m4a', ms: 41900, l2: 8700, rep: [10200, 36400], drop: 40520, lines: [10200, 15840, 20600, 26050, 27740, 29280, 30750, 36260, 36700] },
   },
   josh: {
-    pick: { src: 'media/draft/vo/josh.m4a', ms: 33800, l2: 1500, rep: [3000, 28900], drop: 32220 },
-    cap: { src: 'media/draft/vo/josh-cap.m4a', ms: 41000, l2: 8700, rep: [10200, 36100], drop: 39420 },
+    pick: { src: 'media/draft/vo/josh.m4a', ms: 33800, l2: 1500, rep: [3000, 28900], drop: 32220, lines: [3000, 4980, 7860, 12180, 14380, 18130, 23460, 28790, 29200] },
+    cap: { src: 'media/draft/vo/josh-cap.m4a', ms: 41000, l2: 8700, rep: [10200, 36100], drop: 39420, lines: [10200, 12180, 15060, 19380, 21580, 25330, 30660, 35990, 36400] },
   },
   mike: {
-    pick: { src: 'media/draft/vo/mike.m4a', ms: 38100, l2: 1500, rep: [3000, 31700], drop: 36640 },
-    cap: { src: 'media/draft/vo/mike-cap.m4a', ms: 45300, l2: 8700, rep: [10200, 38900], drop: 43840 },
+    pick: { src: 'media/draft/vo/mike.m4a', ms: 38100, l2: 1500, rep: [3000, 31700], drop: 36640, lines: [3000, 5660, 8670, 14360, 15540, 18940, 22620, 28770, 32000] },
+    cap: { src: 'media/draft/vo/mike-cap.m4a', ms: 45300, l2: 8700, rep: [10200, 38900], drop: 43840, lines: [10200, 12860, 15870, 21560, 22740, 26140, 29820, 35970, 39200] },
   },
   brody: {
-    pick: { src: 'media/draft/vo/brody.m4a', ms: 32900, l2: 1500, rep: [3000, 28500], drop: 31570 },
-    cap: { src: 'media/draft/vo/brody-cap.m4a', ms: 40100, l2: 8700, rep: [10200, 35700], drop: 38770 },
+    pick: { src: 'media/draft/vo/brody.m4a', ms: 32900, l2: 1500, rep: [3000, 28500], drop: 31570, lines: [3000, 7090, 8680, 12500, 14290, 16000, 23860, 28460, 28800] },
+    cap: { src: 'media/draft/vo/brody-cap.m4a', ms: 40100, l2: 8700, rep: [10200, 35700], drop: 38770, lines: [10200, 14290, 15880, 19700, 21490, 23200, 31060, 35660, 36000] },
   },
   jppearce: {
-    pick: { src: 'media/draft/vo/jppearce.m4a', ms: 38600, l2: 1500, rep: [3000, 33400], drop: 37020 },
-    cap: { src: 'media/draft/vo/jppearce-cap.m4a', ms: 45800, l2: 8700, rep: [10200, 40600], drop: 44220 },
+    pick: { src: 'media/draft/vo/jppearce.m4a', ms: 38600, l2: 1500, rep: [3000, 33400], drop: 37020, lines: [3000, 7440, 14150, 17060, 20900, 24160, 27560, 33310, 33700] },
+    cap: { src: 'media/draft/vo/jppearce-cap.m4a', ms: 45800, l2: 8700, rep: [10200, 40600], drop: 44220, lines: [10200, 14640, 21350, 24260, 28100, 31360, 34760, 40510, 40900] },
   },
   garrett: {
-    pick: { src: 'media/draft/vo/garrett.m4a', ms: 33100, l2: 1500, rep: [3000, 28400], drop: 31750 },
-    cap: { src: 'media/draft/vo/garrett-cap.m4a', ms: 40300, l2: 8700, rep: [10200, 35600], drop: 38950 },
+    pick: { src: 'media/draft/vo/garrett.m4a', ms: 33100, l2: 1500, rep: [3000, 28400], drop: 31750, lines: [3000, 7110, 11690, 16760, 18510, 19850, 23270, 28280, 28700] },
+    cap: { src: 'media/draft/vo/garrett-cap.m4a', ms: 40300, l2: 8700, rep: [10200, 35600], drop: 38950, lines: [10200, 14310, 18890, 23960, 25710, 27050, 30470, 35480, 35900] },
   },
   dm: {
-    pick: { src: 'media/draft/vo/dm.m4a', ms: 29500, l2: 1500, rep: [3000, 23900], drop: 27900 },
-    cap: { src: 'media/draft/vo/dm-cap.m4a', ms: 36700, l2: 8700, rep: [10200, 31100], drop: 35100 },
+    pick: { src: 'media/draft/vo/dm.m4a', ms: 29500, l2: 1500, rep: [3000, 23900], drop: 27900, lines: [3000, 6010, 8540, 13330, 15290, 18170, 21220, 23780, 24200] },
+    cap: { src: 'media/draft/vo/dm-cap.m4a', ms: 36700, l2: 8700, rep: [10200, 31100], drop: 35100, lines: [10200, 13210, 15740, 20530, 22490, 25370, 28420, 30980, 31400] },
   },
   tate: {
-    pick: { src: 'media/draft/vo/tate.m4a', ms: 31570, l2: 1500, rep: [3000, 27600], drop: 30520 },
-    cap: { src: 'media/draft/vo/tate-cap.m4a', ms: 38770, l2: 8700, rep: [10200, 34800], drop: 37720 },
+    pick: { src: 'media/draft/vo/tate.m4a', ms: 31570, l2: 1500, rep: [3000, 27600], drop: 30520, lines: [3000, 9450, 12170, 16230, 17850, 22320, 24970, 27480, 27900] },
+    cap: { src: 'media/draft/vo/tate-cap.m4a', ms: 38770, l2: 8700, rep: [10200, 34800], drop: 37720, lines: [10200, 16650, 19370, 23430, 25050, 29520, 32170, 34680, 35100] },
   },
 };
 
