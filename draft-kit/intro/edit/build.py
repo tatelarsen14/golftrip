@@ -101,7 +101,7 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
 BUMPERS = {
     2: ['brody-putt'],
     4: ['garrett-putt', 'garrett-easy'],
-    5: ['mike-putt', 'mike-throw'],
+    5: ['mike-putt', 'mike-putt2', 'mike-snub'],
     6: ['dm-drive', 'jonah-holeout'],
     7: ['tate-eagle'],
 }
