@@ -47,6 +47,7 @@ parts = []
 for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
     out = f'{S}/part{n}.mp4'
     length = tout - tin + pad
+    N = round(length * FPS)   # exact frames; the sound is cut to the same length
     inputs = ['-i', f'{I}/{name}.mp4']
     z = ''
     if n in ZOOM:
@@ -79,9 +80,10 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
         fc.append(f'[c{j}][l{j}]overlay=0:0:shortest=1,trim=0:{d},setpts=PTS-STARTPTS+{a}/TB[x{j}]')
         fc.append(f"[{cur}][x{j}]overlay=0:0:eof_action=pass:enable='between(t,{a},{b - 0.001})'[v{j + 1}]")
         cur = f'v{j + 1}'
-    fc.append(f'[{cur}]format=yuv420p[v]')
+    fc.append(f'[{cur}]tpad=stop_mode=clone:stop_duration=1,trim=end_frame={N},setpts=PTS-STARTPTS,format=yuv420p[v]')
+    fc[1] = fc[1].replace('[a]', f',apad,atrim=end_sample={N * 2000},asetpts=PTS-STARTPTS[a]')
     if not os.path.exists(out.replace('.mp4', '.mkv')) or os.environ.get('REBUILD'): run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc), '-map', '[v]', '-map', '[a]',
-         '-t', f'{length:.3f}', '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-c:a', 'pcm_s16le', out.replace('.mp4', '.mkv')])
+         '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-c:a', 'pcm_s16le', out.replace('.mp4', '.mkv')])
     parts.append(out.replace('.mp4', '.mkv'))
     print(f'part {n}: {dur(parts[-1]):.2f}s')
 
@@ -89,12 +91,20 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
 title = f'{S}/title.mkv'
 run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', f'{S}/title.png',
      '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo',
-     '-filter_complex', f"[0:v]scale=2560:1440,zoompan=z='1+0.0009*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(4.6 * FPS)}:s=1280x720:fps={FPS},fade=t=out:st=3.6:d=1.0,format=yuv420p[v]",
-     '-map', '[v]', '-map', '1:a', '-t', '4.6', '-c:v', 'libx264', '-crf', '16', '-c:a', 'pcm_s16le', title])
+     '-filter_complex', f"[0:v]scale=2560:1440,zoompan=z='1+0.0009*on':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={int(4.6 * FPS)}:s=1280x720:fps={FPS},fade=t=out:st=3.6:d=1.0,trim=end_frame=110,format=yuv420p[v];[1:a]atrim=end_sample=220000[a]",
+     '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-crf', '16', '-c:a', 'pcm_s16le', title])
 parts.append(title)
 
 # join: short blends between booth shots, a longer one into the title
-durs = [dur(p) for p in parts]
+def frames(f):
+    return int(run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', f]).stdout)
+def samples(f):
+    return len(run(['ffmpeg', '-v', 'error', '-i', f, '-map', '0:a', '-ac', '1', '-ar', '48000', '-f', 's16le', '-'], ).stdout.encode('latin1') if False else subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-map', '0:a', '-ac', '1', '-ar', '48000', '-f', 's16le', '-'], capture_output=True).stdout) // 2
+durs = []
+for p in parts:
+    fr, sm = frames(p), samples(p)
+    durs.append(fr / FPS)
+    print(f'{os.path.basename(p)}: video {fr / FPS:.3f}s, sound {sm / 48000:.3f}s')
 inputs = sum((['-i', p] for p in parts), [])
 fc, off, v, a = [], 0.0, '0:v', '0:a'
 STING = {3, 7}   # a Buckle Up stinger over these joins
