@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · Banners + theme';
+const APP_VERSION = 'Dec 26 · Quiet preview';
 const app = document.getElementById('app');
 
 let store;
@@ -2834,7 +2834,7 @@ function mountReveal(el, item) {
     </div>`;
     el.querySelector('.rv-reel-sound')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      unlockAudio().then(() => { playTheme(); e.target.remove(); });
+      unlockAudio().then(() => { if (!item.quiet) playTheme(); e.target.remove(); });
     });
     return [];
   }
@@ -3376,11 +3376,13 @@ function syncStage() {
     if (item.reel) item = { ...item, behind };
     else if (!item.title) item = { ...item, skipIntro: !fresh, behind };
     // A looping song ends at the next reveal; a title card lets it play out.
-    stageBed = !item.reel;
-    if (item.title || item.reel) { if (audioEl) audioEl.loop = false; if (item.reel) audioEl?.pause(); } else if (!item.vs) stopThemeLoop();
+    // The videos, and a banner marked quiet, play without the theme.
+    const hush = item.reel || item.quiet;
+    stageBed = !hush;
+    if (item.title || item.reel) { if (audioEl) audioEl.loop = false; if (hush) audioEl?.pause(); } else if (!item.vs) stopThemeLoop();
     stageTimers = mountReveal(stageEl.querySelector('.rv-scene'), item);
     stageEl.style.setProperty('--c', item.color || '#16402b');
-    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length || !!item.banner;
+    const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length || (!!item.banner && !item.quiet);
     if (fresh && opener) playTheme(behind);
     pickSheetOpen = false;
     prefetchClips();

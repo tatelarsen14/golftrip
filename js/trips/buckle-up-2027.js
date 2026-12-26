@@ -70,11 +70,12 @@ export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
 export const DRAFT_KIT = './trips/buckle-up-2027.draft.js';
 // The draft room opens with a welcome banner, the hype reel (59 s), a banner
 // throwing to the booth, the broadcast open with Jim Pantz and Nick Faldough
-// (2:00), then the captains. Banners: { banner: { kicker, title, sub }, ms }.
+// (2:00), then the captains. Banners: { banner: { kicker, title, sub, quiet }, ms }
+// (quiet: no theme under it).
 export const DRAFT_INTRO = [
   { banner: { kicker: 'Buckle Up Cup 2027', title: 'Welcome to the Buckle Up Draft', sub: 'St. George, Utah · January 15–18<br>🔊 Sound up' }, ms: 8000 },
   { video: 'media/draft/cup-2027-intro.mp4', ms: 59100 },
-  { banner: { kicker: 'Live from St. George', title: 'The Buckle Up Cup Preview Show', sub: 'With Jim Pantz &amp; Nick Faldough' }, ms: 6000 },
+  { banner: { kicker: 'Live from St. George', title: 'The Buckle Up Cup Preview Show', sub: 'With Jim Pantz &amp; Nick Faldough', quiet: true }, ms: 6000 },
   { video: 'media/draft/cup-2027-booth.mp4', ms: 120300 },
 ];
 
