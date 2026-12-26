@@ -65,6 +65,46 @@ export const HOLE_HANDICAPS = {
 
 // Everyone a 3 to start (Tate can change it in Setup).
 export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
+// Draft-night voice-over (OpenArt, one take): for each player, the theme then
+// his scouting report and name call, mixed by draft-kit/voiceover/mix.py.
+// 'pick' plays on his pick; 'cap' (with the "Ladies and gentlemen" opener)
+// if he is the first captain revealed. Times in ms from the start of the track:
+// l2 = second drumroll line, rep = report read [start, end], drop = name said.
+export const DRAFT_VOICE = {
+  jonah: {
+    pick: { src: 'media/draft/vo/jonah.m4a', ms: 34700, l2: 1500, rep: [3000, 29200], drop: 33320 },
+    cap: { src: 'media/draft/vo/jonah-cap.m4a', ms: 41900, l2: 8700, rep: [10200, 36400], drop: 40520 },
+  },
+  josh: {
+    pick: { src: 'media/draft/vo/josh.m4a', ms: 33800, l2: 1500, rep: [3000, 28900], drop: 32220 },
+    cap: { src: 'media/draft/vo/josh-cap.m4a', ms: 41000, l2: 8700, rep: [10200, 36100], drop: 39420 },
+  },
+  mike: {
+    pick: { src: 'media/draft/vo/mike.m4a', ms: 38100, l2: 1500, rep: [3000, 31700], drop: 36640 },
+    cap: { src: 'media/draft/vo/mike-cap.m4a', ms: 45300, l2: 8700, rep: [10200, 38900], drop: 43840 },
+  },
+  brody: {
+    pick: { src: 'media/draft/vo/brody.m4a', ms: 32900, l2: 1500, rep: [3000, 28500], drop: 31570 },
+    cap: { src: 'media/draft/vo/brody-cap.m4a', ms: 40100, l2: 8700, rep: [10200, 35700], drop: 38770 },
+  },
+  jppearce: {
+    pick: { src: 'media/draft/vo/jppearce.m4a', ms: 38600, l2: 1500, rep: [3000, 33400], drop: 37020 },
+    cap: { src: 'media/draft/vo/jppearce-cap.m4a', ms: 45800, l2: 8700, rep: [10200, 40600], drop: 44220 },
+  },
+  garrett: {
+    pick: { src: 'media/draft/vo/garrett.m4a', ms: 33100, l2: 1500, rep: [3000, 28400], drop: 31750 },
+    cap: { src: 'media/draft/vo/garrett-cap.m4a', ms: 40300, l2: 8700, rep: [10200, 35600], drop: 38950 },
+  },
+  dm: {
+    pick: { src: 'media/draft/vo/dm.m4a', ms: 29500, l2: 1500, rep: [3000, 23900], drop: 27900 },
+    cap: { src: 'media/draft/vo/dm-cap.m4a', ms: 36700, l2: 8700, rep: [10200, 31100], drop: 35100 },
+  },
+  tate: {
+    pick: { src: 'media/draft/vo/tate.m4a', ms: 31570, l2: 1500, rep: [3000, 27600], drop: 30520 },
+    cap: { src: 'media/draft/vo/tate-cap.m4a', ms: 38770, l2: 8700, rep: [10200, 34800], drop: 37720 },
+  },
+};
+
 
 // Draft-night evaluations (strengths and weaknesses), loaded only in the draft room.
 export const DRAFT_KIT = './trips/buckle-up-2027.draft.js';

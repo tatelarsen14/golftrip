@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · Quiet preview';
+const APP_VERSION = 'Dec 26 · Voice-over';
 const app = document.getElementById('app');
 
 let store;
@@ -2060,7 +2060,7 @@ const hasPicksContest = () => !SOLO && TRIPS.some((t) => t !== ACTIVE_TRIP && t.
 function picksRevealed() {
   const dc = store.config.draft || {};
   if (locked() || draft.stage === 'done' || draft.picks?.length) return true;
-  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + introMs() + 2 * captainMs());
+  return !!(dc.started && Date.now() >= (dc.startedAt || 0) + introMs() + captainsMs());
 }
 
 // Picks lock when the first round's day comes or the first score is in.
@@ -2715,11 +2715,15 @@ let clipsFetched = false;
 function prefetchClips() {
   if (clipsFetched) return;
   clipsFetched = true;
-  const urls = [...new Set(Object.values(HIGHLIGHTS).flatMap((h) => [h.video, h.song]).filter(Boolean))];
+  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src]);
+  const urls = [...new Set([...Object.values(HIGHLIGHTS).flatMap((h) => [h.video, h.song]), ...voice].filter(Boolean))];
   urls.reduce((p, u) => p.then(() => fetch(u).then((r) => r.blob()).catch(() => {})), Promise.resolve());
 }
 // A player's walk-up song, if he has one.
 const songFor = (pid) => HIGHLIGHTS[pid]?.song || null;
+// His voice-over track (trips with DRAFT_VOICE): `cap` for the first captain
+// revealed (it starts with the opener), else his pick.
+const voiceFor = (pid, cap = false) => ACTIVE_TRIP.DRAFT_VOICE?.[pid]?.[cap ? 'cap' : 'pick'] || null;
 function unlockAudio() {
   const a = theme();
   // Warm the cache so walk-up songs start right on the drop.
@@ -2879,10 +2883,16 @@ function mountReveal(el, item) {
     el.querySelector('.rv-intro').classList.add('gone');
     el.querySelector('.rv-reveal').classList.add('show');
     video?.play().catch(() => {});
-    // Walk-up song on the drop (the theme covers the drumroll).
-    if (!item.skipIntro && songFor(item.pid)) playSong(songFor(item.pid));
-    // Captains get a long moment on screen, so their song keeps going.
-    if (!item.skipIntro && item.loopSong) loopTheme();
+    // Walk-up song on the drop (the theme covers the drumroll). After a
+    // voice-over it comes in as the name call finishes; with no song, the
+    // theme comes back once the voice track ends.
+    const song = () => {
+      if (songFor(item.pid)) playSong(songFor(item.pid));
+      // Captains get a long moment on screen, so their song keeps going.
+      if (item.loopSong && (songFor(item.pid) || !item.voice)) loopTheme();
+    };
+    if (!item.skipIntro && item.voice) at(Math.max(0, item.voice.ms - 450 - Math.max(item.voice.drop, item.behind || 0)), song);
+    else if (!item.skipIntro) song();
     if (!item.skipIntro) {
       el.querySelector('.rv-flash').classList.add('go');
       const colors = [item.color || '#16402b', '#d9ad4a', '#f4efe3'];
@@ -2902,7 +2912,18 @@ function mountReveal(el, item) {
     }
   };
   if (item.skipIntro) drop();
-  else {
+  else if (item.voice) {
+    // Read aloud: the lines come up as the voice reads them, and the name
+    // drops as it's said.
+    const v = item.voice;
+    const late = item.behind || 0;
+    at(Math.max(0, 400 - late), () => el.querySelector('.rv-l1').classList.add('show'));
+    at(Math.max(0, v.l2 - late), () => el.querySelector('.rv-l2').classList.add('show'));
+    const lines = [...el.querySelectorAll('.rv-sl')];
+    const [r0, r1] = v.rep;
+    lines.forEach((li, i) => at(Math.max(0, r0 + ((r1 - r0) * i) / Math.max(1, lines.length - 1) - late), () => li.classList.add('show')));
+    at(Math.max(0, v.drop - late), drop);
+  } else {
     // The draft (captains and picks) gets a drumroll twice as long.
     const slow = item.slowIntro ? 2 : 1;
     const late = item.behind || 0; // started this many ms late: skip ahead
@@ -2923,9 +2944,13 @@ function mountReveal(el, item) {
     e.stopPropagation();
     if (!audioUnlocked) unlockAudio().then(() => { playSong(songFor(item.pid) || DRAFT_THEME); loopTheme(); e.target.textContent = '🎵'; });
   });
+  const t0 = Date.now() - (item.behind || 0);
   el.querySelector('.rv-sound').addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!audioUnlocked) unlockAudio().then(() => { playSong(songFor(item.pid) || DRAFT_THEME); e.target.textContent = soundBtn(); });
+    // Mid voice-over, pick it up where the room is; after it, the song.
+    const into = Date.now() - t0;
+    const voiceLeft = item.voice && !item.skipIntro && into < item.voice.ms - 450;
+    if (!audioUnlocked) unlockAudio().then(() => { playSong(voiceLeft ? item.voice.src : songFor(item.pid) || DRAFT_THEME, voiceLeft ? into : 0); e.target.textContent = soundBtn(); });
   });
   return timers;
 }
@@ -2964,6 +2989,10 @@ function queueReveal(item) {
 const CAPTAIN_STEP_MS = 28000; // each captain's moment (and the "picks first" card)
 // With a scouting report to read first, a captain's moment runs longer.
 const captainMs = () => (ACTIVE_TRIP.DRAFT_KIT ? 40000 : CAPTAIN_STEP_MS);
+// A captain read aloud gets as long as his voice-over, plus time with his card.
+const capStepMs = (item) => (item?.voice ? item.voice.drop + 16000 : captainMs());
+// Both captains' moments (the board waits for them before showing teams).
+const captainsMs = () => (draft.captains ? captainReveals().slice(0, 2).reduce((t, c) => t + capStepMs(c), 0) : 2 * captainMs());
 // The opening videos (trips with DRAFT_INTRO: the hype reel, then the
 // broadcast booth), played in order before the captains.
 const introClips = () => [].concat(ACTIVE_TRIP.DRAFT_INTRO || []);
@@ -2982,7 +3011,7 @@ const ODDS_STEP_MS = 18000;
 const PICK_STEP_MS = 9000;
 function preDraftSteps() {
   const caps = captainReveals();
-  const steps = [{ item: caps[0], ms: captainMs() }, { item: caps[1], ms: captainMs() }];
+  const steps = [{ item: caps[0], ms: capStepMs(caps[0]) }, { item: caps[1], ms: capStepMs(caps[1]) }];
   steps.unshift(...introClips().map((c) => ({
     item: c.video ? { reel: c.video, color: '#07120c' } : { ...c.banner, banner: true, color: '#0b2416' },
     ms: c.ms,
@@ -3372,7 +3401,7 @@ function syncStage() {
     else if (sc.kind === 'captains') item = sc.item;
     else item = pickReveal(sc.n);
     // A reveal with a scouting report to read takes longer to play out.
-    const fresh = behind < (item.report ? 24000 : 12000);
+    const fresh = behind < (item.voice ? item.voice.drop : item.report ? 24000 : 12000);
     if (item.reel) item = { ...item, behind };
     else if (!item.title) item = { ...item, skipIntro: !fresh, behind };
     // A looping song ends at the next reveal; a title card lets it play out.
@@ -3383,7 +3412,8 @@ function syncStage() {
     stageTimers = mountReveal(stageEl.querySelector('.rv-scene'), item);
     stageEl.style.setProperty('--c', item.color || '#16402b');
     const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length || (!!item.banner && !item.quiet);
-    if (fresh && opener) playTheme(behind);
+    if (fresh && item.voice) playSong(item.voice.src, behind);
+    else if (fresh && opener) playTheme(behind);
     pickSheetOpen = false;
     prefetchClips();
   }
@@ -3515,9 +3545,9 @@ function captainReveals() {
     return f?.done ? `Shot ${f.gross} (${fmtToPar(f.toPar)}) on Friday` : 'Captain';
   };
   return [
-    { pid: c2, report: reportFor(c2), color: draftColor(1), kicker: 'The Buckle Up Draft', line1: 'Your Buckle Up<br>captains are…', line2: 'Captain No. 2',
+    { pid: c2, report: reportFor(c2), voice: voiceFor(c2, true), color: draftColor(1), kicker: 'The Buckle Up Draft', line1: 'Your Buckle Up<br>captains are…', line2: 'Captain No. 2',
       pill: 'Captain', selects: 'Captain', sub: sub(c2), music: true, seq: true, slowIntro: true, loopSong: true },
-    { pid: c1, report: reportFor(c1), color: draftColor(0), kicker: 'The Buckle Up Draft', line1: 'And the medalist…', line2: 'Captain No. 1',
+    { pid: c1, report: reportFor(c1), voice: voiceFor(c1), color: draftColor(0), kicker: 'The Buckle Up Draft', line1: 'And the medalist…', line2: 'Captain No. 1',
       pill: draft.manual ? 'Captain' : 'Medalist 🏅', selects: draft.manual ? 'Captain' : 'Medalist 🏅', sub: sub(c1), seq: true, slowIntro: true, loopSong: true },
     { title: `${esc(playerName(c1))} picks first`, sub: 'The draft is open.', color: draftColor(0), seq: true },
   ];
@@ -3577,7 +3607,7 @@ function pickReveal(n, { replay = false } = {}) {
   const total = PLAYER_IDS.length - 2;
   const roster = [draft.captains[team], ...draft.picks.slice(0, n + 1).filter((_, i) => i % 2 === team)];
   return {
-    pid, report: replay ? null : reportFor(pid), color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
+    pid, report: replay ? null : reportFor(pid), voice: replay ? null : voiceFor(pid), color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
     kicker: `The Buckle Up Draft · Round ${Math.floor(n / 2) + 1}`,
     line1: `With the ${ordinal(n + 1)} pick<br>in the Buckle Up Draft…`,
     line2: `<b>${esc(draftTeamName(team))}</b> selects`,
