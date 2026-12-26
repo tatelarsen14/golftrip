@@ -94,6 +94,7 @@ BUMPERS = {
     4: ['garrett-putt', 'garrett-easy'],
     5: ['mike-knees'],
     6: ['dm-eagle-a', 'dm-eagle-b'],
+    7: ['tate-eagle'],
 }
 bumps = {}
 for n, clips in BUMPERS.items():
