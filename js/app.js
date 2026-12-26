@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · Last pick fix';
+const APP_VERSION = 'Dec 27 · After-pick lines';
 const app = document.getElementById('app');
 
 let store;
@@ -2687,6 +2687,7 @@ let audioUnlocked = false;
 // one tap that unlocks it on iPhones covers every song.
 let audioEl = null;
 let audioSrc = null;
+let pendingAfter = null; // the booth's line to play when the current song ends
 
 function track(src = DRAFT_THEME) {
   if (!audioEl) {
@@ -2696,6 +2697,15 @@ function track(src = DRAFT_THEME) {
     // theme comes back in on a loop until the next reveal. Not over the videos.
     audioEl.addEventListener('ended', () => {
       if (!stageEl || !stageBed || !audioUnlocked) return;
+      // A pick's walk-up song is done: the booth's line about him, then the theme.
+      if (pendingAfter && audioSrc !== pendingAfter) {
+        const b = track(pendingAfter);
+        pendingAfter = null;
+        b.loop = false;
+        b.currentTime = 0;
+        b.play().catch(() => {});
+        return;
+      }
       const a = track(DRAFT_THEME);
       a.loop = true;
       a.currentTime = 0;
@@ -2715,7 +2725,7 @@ let clipsFetched = false;
 function prefetchClips() {
   if (clipsFetched) return;
   clipsFetched = true;
-  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src]);
+  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after]);
   const urls = [...new Set([...Object.values(HIGHLIGHTS).flatMap((h) => [h.video, h.song]), ...voice].filter(Boolean))];
   urls.reduce((p, u) => p.then(() => fetch(u).then((r) => r.blob()).catch(() => {})), Promise.resolve());
 }
@@ -2951,6 +2961,7 @@ function mountReveal(el, item) {
       // Captains get a long moment on screen, so their song keeps going.
       if (item.loopSong && (songFor(item.pid) || !item.voice)) loopTheme();
     };
+    if (!item.skipIntro && item.after) pendingAfter = item.after;
     if (!item.skipIntro && item.voice) at(Math.max(0, item.voice.ms - 450 - Math.max(item.voice.drop, item.behind || 0)), song);
     else if (!item.skipIntro) song();
     if (!item.skipIntro) {
@@ -3119,6 +3130,7 @@ function draftScene() {
 function closeStage() {
   stageTimers.forEach(clearTimeout);
   clearTimeout(barTimer);
+  pendingAfter = null;
   stopThemeLoop();
   reelEl?.pause();
   stageBed = false;
@@ -3464,6 +3476,7 @@ function syncStage() {
   if (sc.key !== stageKey) {
     stageKey = sc.key;
     stageTimers.forEach(clearTimeout);
+    pendingAfter = null;
     // Only phones that are there as it happens get the drumroll and music;
     // anyone joining late lands on the finished reveal.
     // Every phone runs the reveal on the same clock, from when the pick was
@@ -3690,7 +3703,8 @@ function pickReveal(n, { replay = false } = {}) {
   const total = PLAYER_IDS.length - 2;
   const roster = [draft.captains[team], ...draft.picks.slice(0, n + 1).filter((_, i) => i % 2 === team)];
   return {
-    pid, report: replay ? null : reportFor(pid), voice: replay ? null : voiceFor(pid), color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
+    pid, report: replay ? null : reportFor(pid), voice: replay ? null : voiceFor(pid),
+    after: replay ? null : ACTIVE_TRIP.DRAFT_VOICE?.[pid]?.after || null, color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
     kicker: `The Buckle Up Draft · Round ${Math.floor(n / 2) + 1}`,
     line1: `With the ${ordinal(n + 1)} pick<br>in the Buckle Up Draft…`,
     line2: `<b>${esc(draftTeamName(team))}</b> selects`,
