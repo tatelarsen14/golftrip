@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 27 · Captain lines';
+const APP_VERSION = 'Dec 27 · Pick waits for booth';
 const app = document.getElementById('app');
 
 let store;
@@ -3554,7 +3554,8 @@ function renderStageBar(sc) {
     // pick was just tapped, and a second tap would close the room on it.
     const last = draft.picks[draft.picks.length - 1];
     const lastAt = store.config.draft?.times?.[draft.picks.length - 1] || store.config.draft?.at || 0;
-    const left = lastAt + (voiceFor(last)?.ms || 20000) + 15000 - Date.now();
+    const v = ACTIVE_TRIP.DRAFT_VOICE?.[last];
+    const left = lastAt + (v?.pick ? v.pick.ms + (v.songMs || 0) + (v.after?.ms || 0) + 3000 : 35000) - Date.now();
     clearTimeout(barTimer);
     if (left > 0) {
       html = '<span>🎉 The last pick is in…</span>';
@@ -3563,6 +3564,12 @@ function renderStageBar(sc) {
   } else if (sc.kind === 'captains' && sc.step < sc.last) {
     const first = introClips().length;
     html = `<span>${sc.step < first ? '🎬 Buckle Up Cup' : sc.step < first + 2 ? '🎬 Captains Reveal' : '🔮 Picks &amp; Odds'}</span>${hide}`;
+  } else if (pickWaitMs() > 0) {
+    // The booth is still on the last pick: no picking over the commentary.
+    const last = draft.picks[draft.picks.length - 1];
+    html = `<span>🎙️ The booth on <b>${esc(playerName(last))}</b>… next pick in a moment</span>${hide}`;
+    clearTimeout(barTimer);
+    barTimer = setTimeout(() => { if (stageEl) renderStageBar(sc); }, pickWaitMs() + 50);
   } else {
     const on = draft.captains[draft.turn];
     const n = draft.picks.length + 1;
@@ -3611,9 +3618,22 @@ function onStageClick(e) {
 
 // A captain's pick, checked against the latest saved draft so two phones
 // can't pick at once.
+// How long until the next pick opens: the last pick's reveal plays out
+// first (voice-over, walk-up song and the booth's line about him).
+function pickWaitMs() {
+  const n = draft.picks?.length || 0;
+  if (!n) return 0;
+  const pid = draft.picks[n - 1];
+  const v = ACTIVE_TRIP.DRAFT_VOICE?.[pid];
+  if (!v?.pick) return 0;
+  const at = store.config.draft?.times?.[n - 1] || store.config.draft?.at || 0;
+  return Math.max(0, at + v.pick.ms + (v.songMs || 0) + (v.after?.ms || 0) + 500 - Date.now());
+}
+
 function makePick(pid) {
   const d = draft;
   if (d.stage !== 'drafting' || !d.pool.includes(pid) || !store.config.draft?.started) return;
+  if (pickWaitMs() > 0) { toast('🎙️ Hang on, the booth is still talking'); return; }
   if (!isAdmin() && ui.me !== d.captains[d.turn]) return;
   if (!confirm(`Draft ${playerName(pid)} to ${draftTeamName(d.turn)}?`)) return;
   const turn = d.turn;
