@@ -129,7 +129,7 @@ print('stingers at', [round(s, 2) for s in stings])
 
 # music bed (ducks under the talking) and a low boom on the title
 fc.append(f'[{a}]asplit[dlg][key]')
-fc.append(f'[{len(parts)}:a]atrim=0:{total:.3f},volume=0.7,afade=t=out:st={total - 2.5:.3f}:d=2.5[mus]')
+fc.append(f'[{len(parts)}:a]atrim=0:{total:.3f},volume=0.7,afade=t=out:st=14.0:d=2.2[mus]')
 fc.append('[mus][key]sidechaincompress=threshold=0.03:ratio=5:attack=80:release=900[duck]')
 fc.append(f"sine=f=52:d=2.4,volume=0.9,afade=t=out:st=0:d=2.4,adelay={int(title_at * 1000)}|{int(title_at * 1000)},aformat=channel_layouts=stereo[boom]")
 fc.append(f"anoisesrc=d=1.0:c=pink:a=0.25,highpass=f=400,lowpass=f=4000,afade=t=in:d=0.8,afade=t=out:st=0.8:d=0.2,adelay={int((title_at - 0.9) * 1000)}|{int((title_at - 0.9) * 1000)},aformat=channel_layouts=stereo[whoosh]")
