@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · Voice-over sound fix';
+const APP_VERSION = 'Dec 26 · Last pick fix';
 const app = document.getElementById('app');
 
 let store;
@@ -3073,6 +3073,7 @@ let stageKey = null;
 let stageBed = false; // the theme may fill silence (false over the videos)
 let stageTimers = [];
 let stageTick = null;
+let barTimer = null;
 let pickSheetOpen = false;
 
 // Before the first pick, the room runs on a fixed clock from when Tate opened
@@ -3117,6 +3118,7 @@ function draftScene() {
 
 function closeStage() {
   stageTimers.forEach(clearTimeout);
+  clearTimeout(barTimer);
   stopThemeLoop();
   reelEl?.pause();
   stageBed = false;
@@ -3526,7 +3528,16 @@ function renderStageBar(sc) {
       pool = sc.st.pool[turn.team];
     }
   } else if (draft.stage === 'done') {
-    html = `<span>🎉 Draft complete</span><button class="rv-btn" data-stage="hide">See the teams</button>`;
+    // Not while the last pick's reveal plays: the button lands right where the
+    // pick was just tapped, and a second tap would close the room on it.
+    const last = draft.picks[draft.picks.length - 1];
+    const lastAt = store.config.draft?.times?.[draft.picks.length - 1] || store.config.draft?.at || 0;
+    const left = lastAt + (voiceFor(last)?.ms || 20000) + 15000 - Date.now();
+    clearTimeout(barTimer);
+    if (left > 0) {
+      html = '<span>🎉 The last pick is in…</span>';
+      barTimer = setTimeout(() => { if (stageEl) renderStageBar(sc); }, left);
+    } else html = `<span>🎉 Draft complete</span><button class="rv-btn" data-stage="hide">See the teams</button>`;
   } else if (sc.kind === 'captains' && sc.step < sc.last) {
     const first = introClips().length;
     html = `<span>${sc.step < first ? '🎬 Buckle Up Cup' : sc.step < first + 2 ? '🎬 Captains Reveal' : '🔮 Picks &amp; Odds'}</span>${hide}`;
