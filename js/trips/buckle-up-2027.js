@@ -126,7 +126,7 @@ export const DRAFT_VOICE = {
     pick: { src: 'media/draft/vo/dm.m4a', ms: 29500, l2: 1500, rep: [3000, 23900], drop: 27900, lines: [3000, 6010, 8540, 13330, 15290, 18170, 21220, 23780, 24200] },
     cap: { src: 'media/draft/vo/dm-cap.m4a', ms: 36700, l2: 8700, rep: [10200, 31100], drop: 35100, lines: [10200, 13210, 15740, 20530, 22490, 25370, 28420, 30980, 31400] },
     after: { src: 'media/draft/vo/dm-after.m4a', ms: 23400 },
-    songMs: 0,
+    songMs: 16000,
   },
   tate: {
     pick: { src: 'media/draft/vo/tate.m4a', ms: 31570, l2: 1500, rep: [3000, 27600], drop: 30520, lines: [3000, 9450, 12170, 16230, 17850, 22320, 24970, 27480, 27900] },
