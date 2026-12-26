@@ -1,4 +1,4 @@
-"""Stitch the Buckle Up Draft broadcast open: 8 booth shots, swing and course
+"""Stitch the Buckle Up Draft broadcast open: 8 booth shots, highlight bumpers, swing and course
 cutaways with name tags, a soft piano bed that ducks under the talking, and
 the title card. Run from the repo root: python3 -I build.py <scratch dir>"""
 import subprocess, sys, os, json
@@ -28,14 +28,14 @@ SHOTS = [
         ('course', 'dixie-red-hills', 9.72, 11.8, 0.6),
         ('course', 'sky-mountain', 11.8, 13.85, 0.6),
         ('course', 'copper-rock', 13.85, 99, 0.0)]),
-    ('shot-4-garrett', 0.05, 15.04, 0, [('swing', 'garrett', 5.2, 8.0, 7.3)]),
-    ('shot-5-mike', 0.0, 15.04, 0, [('swing', 'mike', 1.6, 4.6, 2.0)]),
+    ('shot-4-garrett', 0.05, 15.04, 0, [('swing', 'garrett', 5.2, 8.0, 9.4)]),
+    ('shot-5-mike', 0.0, 15.04, 0, [('swing', 'mike', 1.6, 4.6, 0.0)]),
     ('shot-6-storylines', 0.0, 14.3, 0, [
-        ('swing', 'dm', 0.0, 2.6, 9.3),
+        ('swing', 'dm', 0.0, 2.6, 1.1),
         ('swing', 'jonah', 2.6, 5.25, 5.5),
-        ('swing', 'josh', 5.25, 8.05, 4.1)]),
+        ('swing', 'josh', 5.25, 8.05, 4.6)]),
     ('shot-7-tate', 1.1, 15.04, 0, [('swing', 'tate', 6.9, 9.9, 0.5)]),
-    ('shot-8-throw', 0.0, 14.54, 0, [('swing', 'jppearce', 1.35, 5.3, 2.7)]),
+    ('shot-8-throw', 0.0, 14.54, 0, [('swing', 'jppearce', 1.35, 5.3, 0.0)]),
 ]
 
 # alternate camera angles: these shots are punched in to a tighter two-shot
@@ -87,6 +87,42 @@ for n, (name, tin, tout, pad, cuts) in enumerate(SHOTS, 1):
     parts.append(out.replace('.mp4', '.mkv'))
     print(f'part {n}: {dur(parts[-1]):.2f}s')
 
+# highlight bumpers between booth shots: the guys' own clips with their real
+# sound, after the booth has talked about them. After shot n: [clip files].
+BUMPERS = {
+    2: ['brody-putt'],
+    4: ['garrett-putt', 'garrett-easy'],
+    5: ['mike-knees'],
+    6: ['dm-eagle-a', 'dm-eagle-b'],
+}
+bumps = {}
+for n, clips in BUMPERS.items():
+    out = f'{S}/bump{n}.mkv'
+    inputs, fc = [], []
+    for i, c in enumerate(clips):
+        inputs += ['-i', f'{I}/bumpers/{c}.mp4']
+        fc.append(f'[{i}:v]fps={FPS},setsar=1,split[f{i}][g{i}]')
+        fc.append(f'[g{i}]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,gblur=sigma=28,eq=brightness=-0.12:saturation=0.8[bg{i}]')
+        fc.append(f'[bg{i}][f{i}]overlay=(W-w)/2:0[p{i}]')
+        fc.append(f'[{i}:a]aresample=48000,aformat=channel_layouts=stereo[q{i}]')
+    k = len(clips)
+    fc.append(''.join(f'[p{i}][q{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=1[cv][ca]')
+    L = sum(dur(f'{I}/bumpers/{c}.mp4') for c in clips)
+    N = round(L * FPS)
+    inputs += ['-loop', '1', '-i', f'{S}/bug.png']
+    fc.append(f'[{k}:v]format=rgba,trim=0:{L:.3f},setpts=PTS-STARTPTS,fade=t=in:st=0.2:d=0.3:alpha=1[bug]')
+    fc.append(f'[cv][bug]overlay=0:0:shortest=1,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={N},setpts=PTS-STARTPTS,format=yuv420p[v]')
+    fc.append(f'[ca]loudnorm=I=-17:TP=-2:LRA=9,aresample=48000,afade=t=in:d=0.12,apad,atrim=end_sample={N * 2000},asetpts=PTS-STARTPTS,afade=t=out:st={N / FPS - 0.25:.3f}:d=0.25[a]')
+    run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc), '-map', '[v]', '-map', '[a]',
+         '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-c:a', 'pcm_s16le', out])
+    bumps[n] = out
+    print(f'bumper after shot {n}: {dur(out):.2f}s')
+booth = parts
+parts = []
+for n, p in enumerate(booth, 1):
+    parts.append(p)
+    if n in bumps: parts.append(bumps[n])
+
 # title card: 4.6 s, slow push-in, fades to black at the end
 title = f'{S}/title.mkv'
 run(['ffmpeg', '-v', 'error', '-y', '-loop', '1', '-framerate', str(FPS), '-i', f'{S}/title.png',
@@ -107,12 +143,15 @@ for p in parts:
     print(f'{os.path.basename(p)}: video {fr / FPS:.3f}s, sound {sm / 48000:.3f}s')
 inputs = sum((['-i', p] for p in parts), [])
 fc, off, v, a = [], 0.0, '0:v', '0:a'
-STING = {3, 7}   # a Buckle Up stinger over these joins
+STING = {parts.index(booth[3]), parts.index(booth[7])}   # a Buckle Up stinger into shots 4 and 8
+BUMPS = {parts.index(b) for b in bumps.values()} | {parts.index(b) + 1 for b in bumps.values()}   # a quick whoosh in and out of each bumper
+whooshes = []
 stings = []
 for k in range(1, len(parts)):
     x = 0.6 if k == len(parts) - 1 else XF
     off += durs[k - 1] - x
     if k in STING: stings.append(off + x / 2 - 0.45)
+    elif k in BUMPS: whooshes.append(off + x / 2 - 0.3)
     fc.append(f'[{v}][{k}:v]xfade=transition=fade:duration={x}:offset={off:.3f}[vx{k}]')
     fc.append(f'[{a}][{k}:a]acrossfade=d={x}:c1=tri:c2=tri[ax{k}]')
     v, a = f'vx{k}', f'ax{k}'
@@ -135,11 +174,14 @@ fc.append(f"sine=f=52:d=2.4,volume=0.9,afade=t=out:st=0:d=2.4,adelay={int(title_
 fc.append(f"anoisesrc=d=1.0:c=pink:a=0.25,highpass=f=400,lowpass=f=4000,afade=t=in:d=0.8,afade=t=out:st=0.8:d=0.2,adelay={int((title_at - 0.9) * 1000)}|{int((title_at - 0.9) * 1000)},aformat=channel_layouts=stereo[whoosh]")
 for i, t0 in enumerate(stings):
     fc.append(f"anoisesrc=d=0.9:c=pink:a=0.3,highpass=f=500,lowpass=f=5000,afade=t=in:d=0.4,afade=t=out:st=0.45:d=0.45,adelay={int(t0 * 1000)}|{int(t0 * 1000)},aformat=channel_layouts=stereo[sw{i}]")
-sw = ''.join(f'[sw{i}]' for i in range(len(stings)))
-fc.append(f'[dlg][duck][boom][whoosh]{sw}amix=inputs={4 + len(stings)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]')
+for i, t0 in enumerate(whooshes):
+    fc.append(f"anoisesrc=d=0.6:c=pink:a=0.18,highpass=f=700,lowpass=f=6000,afade=t=in:d=0.3,afade=t=out:st=0.3:d=0.3,adelay={int(t0 * 1000)}|{int(t0 * 1000)},aformat=channel_layouts=stereo[bw{i}]")
+sw = ''.join(f'[sw{i}]' for i in range(len(stings))) + ''.join(f'[bw{i}]' for i in range(len(whooshes)))
+fc.append(f'[dlg][duck][boom][whoosh]{sw}amix=inputs={4 + len(stings) + len(whooshes)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]')
 out = 'media/draft/cup-2027-booth.mp4'
 run(['ffmpeg', '-v', 'error', '-y', *inputs, '-i', f'{S}/piano.wav', '-loop', '1', '-i', f'{S}/stinger.png', '-filter_complex', ';'.join(fc),
      '-map', f'[{v}]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p',
      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out])
 print('done', out, f'{dur(out):.2f}s', f'{os.path.getsize(out) / 1e6:.1f} MB')
+print('bumper whooshes at', [round(w, 2) for w in whooshes])
 json.dump({'total': total, 'title_at': title_at, 'durs': durs}, open(f'{S}/timeline.json', 'w'))

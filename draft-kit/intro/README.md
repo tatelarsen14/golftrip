@@ -26,3 +26,12 @@ trims each shot, bridges the first joins with course shots, alternates wide and 
 courses while the announcers talk, blends the shots, adds a soft piano bed
 (`edit/piano.py`, composed here, ducks under the talking), and ends on the
 "THE BUCKLE UP DRAFT" title card. Graphics: `edit/gfx.html` + `edit/gfx.mjs`.
+
+## Highlight bumpers
+
+`bumpers/` holds 2-5 s moments, with their own sound, cut in after the booth
+talks about each guy: Brody's putt and leg kick (after shot 2), Garrett's fist
+pump and "I don't understand how this game is so easy" (after 4), Mike on his
+knees (after 5), DM's eagle (after 6). Set in `BUMPERS` in `edit/build.py`.
+Swing cutaways read the reveal reels at fixed times: re-check them in
+`SHOTS` whenever a reel in `media/draft/` is re-cut.
