@@ -73,13 +73,17 @@ export const DEFAULT_HCP = Object.fromEntries(PLAYERS.map((p) => [p.id, 3]));
 // lines = when each report line comes up, just after he's said it (Strengths,
 // three strengths, Weaknesses, three weaknesses, "Who is it?").
 // after = the booth's line about him once his walk-up song has played, from
-// draft-kit/voiceover/after.py; songMs = his walk-up song's length (0: none
+// draft-kit/voiceover/after.py, with cuts: clips or photos that come up full
+// screen at a word (ms into the line) until the next one, its end, or the line's end; songMs = his walk-up song's length (0: none
 // yet), so a captain's moment runs long enough for the song and the line.
 export const DRAFT_VOICE = {
   jonah: {
     pick: { src: 'media/draft/vo/jonah.m4a', ms: 34700, l2: 1500, rep: [3000, 29200], drop: 33320, lines: [3000, 8640, 13400, 18850, 20540, 22080, 23550, 29060, 29500] },
     cap: { src: 'media/draft/vo/jonah-cap.m4a', ms: 41900, l2: 8700, rep: [10200, 36400], drop: 40520, lines: [10200, 15840, 20600, 26050, 27740, 29280, 30750, 36260, 36700] },
-    after: { src: 'media/draft/vo/jonah-after.m4a', ms: 19800 },
+    after: { src: 'media/draft/vo/jonah-after.m4a', ms: 19800, cuts: [
+      { at: 10050, video: 'media/draft/after/jonah-utah.mp4' }, // "...is Utah football"
+      { at: 17300, photo: 'media/draft/after/jonah-dees.jpg' }, // "...some chud behavior"
+    ] },
     songMs: 14973,
   },
   josh: {
@@ -91,7 +95,10 @@ export const DRAFT_VOICE = {
   mike: {
     pick: { src: 'media/draft/vo/mike.m4a', ms: 38100, l2: 1500, rep: [3000, 31700], drop: 36640, lines: [3000, 5660, 8670, 14360, 15540, 18940, 22620, 28770, 32000] },
     cap: { src: 'media/draft/vo/mike-cap.m4a', ms: 45300, l2: 8700, rep: [10200, 38900], drop: 43840, lines: [10200, 12860, 15870, 21560, 22740, 26140, 29820, 35970, 39200] },
-    after: { src: 'media/draft/vo/mike-after.m4a', ms: 22700 },
+    after: { src: 'media/draft/vo/mike-after.m4a', ms: 22700, cuts: [
+      { at: 7000, video: 'media/draft/after/mike-rory.mp4' }, // "...a prime Rory"
+      { at: 19000, video: 'media/draft/after/mike-jacket.mp4' }, // "...his green jacket"
+    ] },
     songMs: 15500,
   },
   brody: {
@@ -109,7 +116,10 @@ export const DRAFT_VOICE = {
   garrett: {
     pick: { src: 'media/draft/vo/garrett.m4a', ms: 33100, l2: 1500, rep: [3000, 28400], drop: 31750, lines: [3000, 7110, 11690, 16760, 18510, 19850, 23270, 28280, 28700] },
     cap: { src: 'media/draft/vo/garrett-cap.m4a', ms: 40300, l2: 8700, rep: [10200, 35600], drop: 38950, lines: [10200, 14310, 18890, 23960, 25710, 27050, 30470, 35480, 35900] },
-    after: { src: 'media/draft/vo/garrett-after.m4a', ms: 19100 },
+    after: { src: 'media/draft/vo/garrett-after.m4a', ms: 19100, cuts: [
+      { at: 11450, photo: 'media/draft/after/garrett-food.jpg' }, // "...orders DoorDash"
+      { at: 12700, photo: 'media/draft/after/garrett-chilis.jpg', end: 14000 }, // flash, gone after "naked"
+    ] },
     songMs: 14390,
   },
   dm: {

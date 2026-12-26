@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 27 · Pick waits for booth';
+const APP_VERSION = 'Dec 27 · Booth cutaways';
 const app = document.getElementById('app');
 
 let store;
@@ -2689,6 +2689,25 @@ let audioEl = null;
 let audioSrc = null;
 let pendingAfter = null; // the booth's line to play when the current song ends
 
+// Clips and photos over the booth's line, each on its word, full screen
+// until the next one (or the line ends).
+function showAfterCuts(line) {
+  const scene = stageEl?.querySelector('.rv-scene');
+  if (!scene || !line.cuts?.length) return;
+  const key = stageKey;
+  const later = (ms, fn) => stageTimers.push(setTimeout(() => { if (stageKey === key) fn(); }, ms));
+  line.cuts.forEach((c) => later(c.at, () => {
+    scene.querySelectorAll('.rv-cut').forEach((x) => x.remove());
+    scene.insertAdjacentHTML('beforeend', c.video
+      ? `<div class="rv-cut"><video src="${c.video}" muted playsinline autoplay preload="auto"></video></div>`
+      : `<div class="rv-cut"><img src="${c.photo}" alt=""></div>`);
+    scene.querySelector('.rv-cut video')?.play().catch(() => {});
+  }));
+  line.cuts.forEach((c) => c.end && later(c.end, () => scene.querySelectorAll('.rv-cut').forEach((x) => x.remove())));
+  later(line.ms - 600, () => scene.querySelectorAll('.rv-cut').forEach((x) => x.classList.add('out')));
+  later(line.ms, () => scene.querySelectorAll('.rv-cut').forEach((x) => x.remove()));
+}
+
 function track(src = DRAFT_THEME) {
   if (!audioEl) {
     audioEl = new Audio();
@@ -2698,12 +2717,13 @@ function track(src = DRAFT_THEME) {
     audioEl.addEventListener('ended', () => {
       if (!stageEl || !stageBed || !audioUnlocked) return;
       // A pick's walk-up song is done: the booth's line about him, then the theme.
-      if (pendingAfter && audioSrc !== pendingAfter) {
-        const b = track(pendingAfter);
+      if (pendingAfter && audioSrc !== pendingAfter.src) {
+        const line = pendingAfter;
+        const b = track(line.src);
         pendingAfter = null;
         b.loop = false;
         b.currentTime = 0;
-        b.play().catch(() => {});
+        b.play().then(() => showAfterCuts(line)).catch(() => {});
         return;
       }
       const a = track(DRAFT_THEME);
@@ -2725,7 +2745,7 @@ let clipsFetched = false;
 function prefetchClips() {
   if (clipsFetched) return;
   clipsFetched = true;
-  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after?.src]);
+  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after?.src, ...(v.after?.cuts || []).map((c) => c.video || c.photo)]);
   const urls = [...new Set([...Object.values(HIGHLIGHTS).flatMap((h) => [h.video, h.song]), ...voice].filter(Boolean))];
   urls.reduce((p, u) => p.then(() => fetch(u).then((r) => r.blob()).catch(() => {})), Promise.resolve());
 }
@@ -2964,7 +2984,7 @@ function mountReveal(el, item) {
       // (unless the booth's line about him follows it).
       if (item.loopSong && !item.after && (songFor(item.pid) || !item.voice)) loopTheme();
     };
-    if (!item.skipIntro && item.after) pendingAfter = item.after.src;
+    if (!item.skipIntro && item.after) pendingAfter = item.after;
     if (!item.skipIntro && item.voice) at(Math.max(0, item.voice.ms - 450 - Math.max(item.voice.drop, item.behind || 0)), song);
     else if (!item.skipIntro) song();
     if (!item.skipIntro) {
