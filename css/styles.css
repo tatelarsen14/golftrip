@@ -1222,3 +1222,27 @@ label.btn.disabled { opacity: .4; }
 .rv-cut.out { opacity: 0; }
 @keyframes rv-cut-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
 .tv .rv-cut video, .tv .rv-cut img { object-fit: contain; }
+
+/* The teams banner, once the last pick's reveal is done. */
+.rv-teams { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 24px 14px 96px; text-align: center; color: #fff; background: radial-gradient(120% 80% at 50% 30%, #1d4f37, #0b1f15 70%); }
+.rv-teams .rv-kicker { animation: rv-team-in .6s ease-out both; }
+.rv-teams-title { font-size: 30px; font-weight: 900; letter-spacing: .02em; text-transform: uppercase; line-height: 1.05;
+  text-shadow: 0 2px 14px rgba(0,0,0,.5); animation: rv-team-in .7s .25s ease-out both; }
+.rv-teams-cols { display: flex; align-items: flex-start; gap: 8px; width: 100%; max-width: 560px; }
+.rv-teams-vs { align-self: center; font-weight: 900; font-style: italic; opacity: .7; animation: rv-team-in .6s .6s ease-out both; }
+.rv-squad { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.rv-team-name { background: var(--tc); border-radius: 10px; padding: 10px 6px; font-weight: 900; font-size: 17px; text-transform: uppercase;
+  box-shadow: 0 4px 18px rgba(0,0,0,.35); animation: rv-team-in .6s .5s ease-out both; }
+.rv-team-p { display: flex; flex-direction: column; gap: 1px; padding: 8px 6px; border-radius: 9px; background: rgba(255,255,255,.08);
+  border-left: 4px solid var(--tc); animation: rv-team-in .5s var(--d) ease-out both; }
+.rv-team-p b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-team-p span { font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .08em; }
+.rv-team-cap { background: color-mix(in srgb, var(--tc) 35%, rgba(255,255,255,.06)); }
+.rv-settled * { animation: none !important; }
+@keyframes rv-team-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.tv .rv-teams-title { font-size: 54px; }
+.tv .rv-teams-cols { max-width: 1100px; gap: 24px; }
+.tv .rv-team-name { font-size: 30px; }
+.tv .rv-team-p b { font-size: 30px; }
+.tv .rv-team-p span { font-size: 16px; }

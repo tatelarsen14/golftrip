@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 27 · Booth cutaways';
+const APP_VERSION = 'Dec 27 · Teams banner';
 const app = document.getElementById('app');
 
 let store;
@@ -2914,6 +2914,23 @@ function mountReveal(el, item) {
     wireSound();
     return [];
   }
+  if (item.teams) {
+    // Both teams, captain first, then his picks in the order they went.
+    const col = (team) => {
+      const [cap, ...picks] = draft.rosters[team];
+      return `<div class="rv-squad" style="--tc:${draftColor(team)}">
+        <div class="rv-team-name">${esc(draftTeamName(team))}</div>
+        <div class="rv-team-p rv-team-cap" style="--d:${team * 0.25 + 0.9}s"><b>${esc(playerName(cap))}</b><span>Captain</span></div>
+        ${picks.map((p, i) => `<div class="rv-team-p" style="--d:${1.6 + i * 0.7 + team * 0.35}s"><b>${esc(playerName(p))}</b><span>Pick ${draft.picks.indexOf(p) + 1}</span></div>`).join('')}
+      </div>`;
+    };
+    el.innerHTML = `<div class="rv-teams${item.behind > 8000 ? ' rv-settled' : ''}">
+      <div class="rv-kicker">${esc(ACTIVE_TRIP.DRAFT_TITLE || 'The Buckle Up Draft')}</div>
+      <div class="rv-teams-title">Your teams are set</div>
+      <div class="rv-teams-cols">${col(0)}<div class="rv-teams-vs">vs</div>${col(1)}</div>
+    </div>`;
+    return [];
+  }
   if (item.title) {
     el.innerHTML = `<div class="rv-intro show-all ${item.banner ? 'rv-banner' : ''}">
       ${item.banner && !audioUnlocked ? '<button class="rv-sound rv-reel-sound">🔊 Tap for sound</button>' : ''}
@@ -3140,6 +3157,16 @@ function preDraftSteps() {
 }
 
 // What the room should show right now, or null when there's no live draft.
+// When the last pick's reveal has played out: voice-over, walk-up song and
+// the booth's line about him.
+function lastRevealEndAt() {
+  const n = draft.picks.length;
+  const last = draft.picks[n - 1];
+  const at = store.config.draft?.times?.[n - 1] || store.config.draft?.at || 0;
+  const v = ACTIVE_TRIP.DRAFT_VOICE?.[last];
+  return at + (v?.pick ? v.pick.ms + (v.songMs || 0) + (v.after?.ms || 0) + 3000 : 35000);
+}
+
 function draftScene() {
   const dc = store.config.draft || {};
   if (!draft.captains || !dc.started) return null;
@@ -3151,6 +3178,10 @@ function draftScene() {
     let startAt = dc.startedAt || now;
     while (step < steps.length - 1 && t >= steps[step].ms) { t -= steps[step].ms; startAt += steps[step].ms; step++; }
     return { key: `cap:${dc.startedAt}:${step}`, kind: 'captains', step, last: steps.length - 1, item: steps[step].item, startAt };
+  }
+  // All the picks are in and the last reveal is done: both teams up.
+  if (draft.stage === 'done' && now >= lastRevealEndAt()) {
+    return { key: `teams:${draft.captains.join('-')}:${draft.picks.join('-')}`, kind: 'teams', startAt: lastRevealEndAt() };
   }
   const n = draft.picks.length - 1;
   return { key: `pick:${draft.captains.join('-')}:${n}:${draft.picks[n]}`, kind: 'pick', n, startAt: dc.times?.[n] || dc.at || now };
@@ -3515,6 +3546,7 @@ function syncStage() {
     let item;
     if (sc.mode === 'tue') item = tueItem(sc);
     else if (sc.kind === 'captains') item = sc.item;
+    else if (sc.kind === 'teams') item = { teams: true, color: draftColor(0) };
     else item = pickReveal(sc.n);
     // A reveal with a scouting report to read takes longer to play out.
     const fresh = behind < (item.voice ? item.voice.drop : item.report ? 24000 : 12000);
@@ -3529,7 +3561,8 @@ function syncStage() {
     stageEl.style.setProperty('--c', item.color || '#16402b');
     const opener = sc.mode === 'tue' ? sc.kind !== 'done' : sc.kind === 'pick' || sc.step === introClips().length || (!!item.banner && !item.quiet);
     if (fresh && item.voice) playSong(item.voice.src, behind);
-    else if (fresh && opener) playTheme(behind);
+    else if (fresh && item.teams && ACTIVE_TRIP.DRAFT_CLOSE) playSong(ACTIVE_TRIP.DRAFT_CLOSE.src, behind);
+    else if (fresh && (opener || item.teams)) playTheme(behind);
     pickSheetOpen = false;
     prefetchClips();
   }
@@ -3572,14 +3605,12 @@ function renderStageBar(sc) {
   } else if (draft.stage === 'done') {
     // Not while the last pick's reveal plays: the button lands right where the
     // pick was just tapped, and a second tap would close the room on it.
-    const last = draft.picks[draft.picks.length - 1];
-    const lastAt = store.config.draft?.times?.[draft.picks.length - 1] || store.config.draft?.at || 0;
-    const v = ACTIVE_TRIP.DRAFT_VOICE?.[last];
-    const left = lastAt + (v?.pick ? v.pick.ms + (v.songMs || 0) + (v.after?.ms || 0) + 3000 : 35000) - Date.now();
+    const left = lastRevealEndAt() - Date.now();
     clearTimeout(barTimer);
     if (left > 0) {
       html = '<span>🎉 The last pick is in…</span>';
-      barTimer = setTimeout(() => { if (stageEl) renderStageBar(sc); }, left);
+      // Then the teams banner.
+      barTimer = setTimeout(() => { if (stageEl) syncStage(); }, left + 50);
     } else html = `<span>🎉 Draft complete</span><button class="rv-btn" data-stage="hide">See the teams</button>`;
   } else if (sc.kind === 'captains' && sc.step < sc.last) {
     const first = introClips().length;
