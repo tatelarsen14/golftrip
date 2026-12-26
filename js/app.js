@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · Voice-over lines';
+const APP_VERSION = 'Dec 26 · iPhone video fix';
 const app = document.getElementById('app');
 
 let store;
@@ -2724,7 +2724,31 @@ const songFor = (pid) => HIGHLIGHTS[pid]?.song || null;
 // His voice-over track (trips with DRAFT_VOICE): `cap` for the first captain
 // revealed (it starts with the opener), else his pick.
 const voiceFor = (pid, cap = false) => ACTIVE_TRIP.DRAFT_VOICE?.[pid]?.[cap ? 'cap' : 'pick'] || null;
+// One video element for the opening videos, unlocked by the same tap:
+// iPhones only let a video play with sound once it has been started from a
+// tap, so a fresh <video> for each clip came up black.
+let reelEl = null;
+function reelVideo() {
+  if (!reelEl) {
+    reelEl = document.createElement('video');
+    reelEl.playsInline = true;
+    reelEl.setAttribute('playsinline', '');
+    reelEl.preload = 'auto';
+  }
+  return reelEl;
+}
 function unlockAudio() {
+  const first = introClips().find((c) => c.video);
+  if (first) {
+    const v = reelVideo();
+    if (!v.isConnected) {
+      if (!v.src) v.src = first.video;
+      v.muted = false;
+      // Starting it from the tap is what unlocks it; it doesn't need to keep going.
+      v.play().catch(() => {});
+      v.pause();
+    }
+  }
   const a = theme();
   // Warm the cache so walk-up songs start right on the drop.
   Object.values(HIGHLIGHTS).forEach((h) => { if (h.song) fetch(h.song).catch(() => {}); });
@@ -2816,16 +2840,37 @@ function careerLine(pid) {
 function mountReveal(el, item) {
   const soundBtn = () => (audioUnlocked ? '🎵 Draft theme' : '🔊 Tap for music');
   el.style.setProperty('--c', item.color || '#16402b');
+  // The opening videos' player is moved out of the scene, not stopped, when
+  // the room moves on: stop it.
+  if (!item.reel) reelEl?.pause();
   if (item.reel) {
-    el.innerHTML = `<div class="rv-reel"><video src="${item.reel}" playsinline preload="auto" ${audioUnlocked ? '' : 'muted'}></video>
+    el.innerHTML = `<div class="rv-reel">
       ${audioUnlocked ? '' : '<button class="rv-sound rv-reel-sound">🔊 Tap for sound</button>'}</div>`;
-    const v = el.querySelector('video');
-    const start = () => { v.currentTime = Math.min((item.behind || 0) / 1000, Math.max(0, (v.duration || 61) - 0.5)); v.play().catch(() => {}); };
+    const box = el.querySelector('.rv-reel');
+    const v = reelVideo();
+    v.pause();
+    const poster = item.reel.replace(/\.mp4$/, '.jpg');
+    if (!v.src.endsWith(item.reel)) { v.poster = poster; v.src = item.reel; } else v.poster = poster;
+    v.muted = !audioUnlocked;
+    box.prepend(v);
+    // If the phone still won't play it with sound, play it muted with a
+    // button to turn the sound on (never a black screen).
+    const soundButton = () => {
+      if (box.querySelector('.rv-reel-sound')) return;
+      box.insertAdjacentHTML('beforeend', '<button class="rv-sound rv-reel-sound">🔊 Tap for sound</button>');
+      wireSound();
+    };
+    const play = () => v.play().catch(() => { v.muted = true; v.play().catch(() => {}); soundButton(); });
+    const start = () => { v.currentTime = Math.min((item.behind || 0) / 1000, Math.max(0, (v.duration || 61) - 0.5)); play(); };
     if (v.readyState >= 1) start(); else v.addEventListener('loadedmetadata', start, { once: true });
-    el.querySelector('.rv-reel-sound')?.addEventListener('click', (e) => {
+    const wireSound = () => box.querySelector('.rv-reel-sound')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      unlockAudio().finally(() => { v.muted = false; v.play().catch(() => {}); e.target.remove(); });
+      v.muted = false;
+      v.play().catch(() => {});
+      unlockAudio();
+      e.target.remove();
     });
+    wireSound();
     return [];
   }
   if (item.title) {
@@ -3047,6 +3092,7 @@ function draftScene() {
 function closeStage() {
   stageTimers.forEach(clearTimeout);
   stopThemeLoop();
+  reelEl?.pause();
   stageBed = false;
   stageEl?.remove();
   stageEl = null;
