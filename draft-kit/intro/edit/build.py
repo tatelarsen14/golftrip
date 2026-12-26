@@ -194,6 +194,17 @@ out = 'media/draft/cup-2027-booth.mp4'
 run(['ffmpeg', '-v', 'error', '-y', *inputs, '-i', f'{S}/piano.wav', '-loop', '1', '-i', f'{S}/stinger.png', '-filter_complex', ';'.join(fc),
      '-map', f'[{v}]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'slow', '-crf', '23', '-pix_fmt', 'yuv420p',
      '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out])
+# Cloudflare won't publish a file over 25 MiB (the whole deploy fails), so
+# squeeze it to ~21 MB with a two-pass encode when it comes out too big.
+if os.path.getsize(out) > 23e6:
+    kbps = int(21e6 * 8 / dur(out) / 1000) - 128
+    big = out.replace('.mp4', '-big.mp4')
+    os.replace(out, big)
+    run(['ffmpeg', '-v', 'error', '-y', '-i', big, '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{kbps}k', '-pass', '1', '-passlogfile', f'{S}/x264', '-an', '-f', 'null', '/dev/null'])
+    run(['ffmpeg', '-v', 'error', '-y', '-i', big, '-c:v', 'libx264', '-preset', 'slow', '-b:v', f'{kbps}k', '-pass', '2', '-passlogfile', f'{S}/x264', '-pix_fmt', 'yuv420p',
+         '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', out])
+    os.remove(big)
+assert os.path.getsize(out) < 25 * 1024 * 1024, 'over the 25 MiB Cloudflare limit'
 print('done', out, f'{dur(out):.2f}s', f'{os.path.getsize(out) / 1e6:.1f} MB')
 print('bumper whooshes at', [round(w, 2) for w in whooshes])
 json.dump({'total': total, 'title_at': title_at, 'durs': durs}, open(f'{S}/timeline.json', 'w'))
