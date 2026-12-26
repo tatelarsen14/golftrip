@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 26 · iPhone video fix';
+const APP_VERSION = 'Dec 26 · Voice-over sound fix';
 const app = document.getElementById('app');
 
 let store;
@@ -2758,8 +2758,17 @@ function playSong(src, fromMs = 0) {
   if (!audioUnlocked) return;
   const a = track(src);
   a.loop = false;
-  a.currentTime = fromMs / 1000;
-  a.play().catch(() => {});
+  const seek = () => { a.currentTime = fromMs / 1000; };
+  seek();
+  // Some phones ignore a seek before the file has loaded: seek again once it has.
+  if (fromMs && a.readyState < 1) a.addEventListener('loadedmetadata', seek, { once: true });
+  a.play().catch((e) => {
+    // The phone wouldn't play it (no tap yet that counts): show the sound
+    // buttons again so one tap picks it back up.
+    if (e?.name !== 'NotAllowedError') return;
+    audioUnlocked = false;
+    document.querySelectorAll('.rv-voice-sound').forEach((b) => { b.hidden = false; });
+  });
 }
 function playTheme(fromMs = 0) {
   playSong(DRAFT_THEME, fromMs);
@@ -2899,6 +2908,9 @@ function mountReveal(el, item) {
         ${rep.weaknesses.map((s) => `<div class="rv-sl rv-scout-li">${esc(s)}</div>`).join('')}</div>
       <div class="rv-sl rv-scout-who">Who is it? 🤔</div>
     </div>` : '';
+  // Read aloud: a sound button over the report too (the one up top only shows
+  // once the name drops), for a phone that hasn't been tapped or blocks it.
+  const voiceBtn = item.voice && !item.skipIntro ? `<button class="rv-sound rv-reel-sound rv-voice-sound" ${audioUnlocked ? 'hidden' : ''}>🔊 Tap for sound</button>` : '';
   el.innerHTML = `
     <div class="rv-intro ${item.skipIntro ? 'gone' : ''} ${rep ? 'with-report' : ''}">
       <div class="rv-kicker">${item.kicker || 'The Buckle Up Draft'}</div>
@@ -2920,11 +2932,14 @@ function mountReveal(el, item) {
       </div>
     </div>
     <div class="rv-flash"></div>
+    ${voiceBtn}
     ${item.vs ? `<div class="vs-screen">${item.vs}<button class="vs-sound">${audioUnlocked ? '🎵' : '🔊 Music'}</button></div>` : ''}`;
   const timers = [];
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
   const video = el.querySelector('video');
   const drop = () => {
+    // From here the sound button up top takes over.
+    el.querySelector('.rv-voice-sound')?.remove();
     el.querySelector('.rv-intro').classList.add('gone');
     el.querySelector('.rv-reveal').classList.add('show');
     video?.play().catch(() => {});
@@ -2990,7 +3005,18 @@ function mountReveal(el, item) {
     if (!audioUnlocked) unlockAudio().then(() => { playSong(songFor(item.pid) || DRAFT_THEME); loopTheme(); e.target.textContent = '🎵'; });
   });
   const t0 = Date.now() - (item.behind || 0);
-  el.querySelector('.rv-sound').addEventListener('click', (e) => {
+  el.querySelector('.rv-voice-sound')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    e.target.hidden = true;
+    unlockAudio().then(() => {
+      const into = Date.now() - t0;
+      if (into < item.voice.ms - 450) playSong(item.voice.src, into);
+      else playSong(songFor(item.pid) || DRAFT_THEME);
+      const top = el.querySelector('.rv-top .rv-sound');
+      if (top) top.textContent = soundBtn();
+    });
+  });
+  el.querySelector('.rv-top .rv-sound').addEventListener('click', (e) => {
     e.stopPropagation();
     // Mid voice-over, pick it up where the room is; after it, the song.
     const into = Date.now() - t0;

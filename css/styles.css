@@ -1177,6 +1177,8 @@ label.btn.disabled { opacity: .4; }
 /* TV mode (?tv=1): no buttons or bar, just the show. */
 .tv .rv-bar, .tv .rv-sound, .tv .vs-sound { display: none !important; }
 .tv .rv-reel-sound { display: block !important; }
+.rv-voice-sound { z-index: 6; }
+.rv-voice-sound[hidden], .tv .rv-voice-sound[hidden] { display: none !important; }
 
 /* Wide screens (a TV, a laptop, a phone turned sideways): the clip on the
    left, the name, scouting report and card on the right. Phones held upright
