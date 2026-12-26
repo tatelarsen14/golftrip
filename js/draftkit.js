@@ -22,9 +22,9 @@ export const HIGHLIGHTS = {
   sam: { video: 'media/draft/sam.mp4', song: 'media/draft/songs/jonah-josh-sam.m4a' },
   jp: { video: 'media/draft/jp.mp4', song: 'media/draft/songs/jp.m4a' },
   skyler: { photo: 'media/draft/skyler.jpg', song: 'media/draft/theme.m4a' }, // the Bulls theme, from the top
-  // Buckle Up Cup 2027's new guys (walk-up songs still to come).
+  // Buckle Up Cup 2027's new guys (Mike's and DM's walk-up songs still to come).
   mike: { video: 'media/draft/mike.mp4', focus: '35% 50%' },
-  jppearce: { video: 'media/draft/jppearce.mp4', focus: '60% 50%' },
+  jppearce: { video: 'media/draft/jppearce.mp4', focus: '60% 50%', song: 'media/draft/songs/jp.m4a' }, // Enter Sandman, same as JP
   dm: { video: 'media/draft/dm.mp4', focus: '35% 50%' },
 };
 
