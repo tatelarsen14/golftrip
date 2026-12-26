@@ -32,7 +32,7 @@ SHOTS = [
     ('shot-5-mike', 0.0, 15.04, 0, [('swing', 'mike', 1.6, 4.6, 0.0)]),
     ('shot-6-storylines', 0.0, 14.3, 0, [
         ('swing', 'dm', 0.0, 2.6, 1.1),
-        ('swing', 'jonah', 2.6, 5.25, 5.5),
+        ('swing', 'jonah', 2.6, 5.25, 0.0),
         ('swing', 'josh', 5.25, 8.05, 4.6)]),
     ('shot-7-tate', 1.1, 15.04, 0, [('swing', 'tate', 6.9, 9.9, 0.5)]),
     ('shot-8-throw', 0.0, 14.54, 0, [('swing', 'jppearce', 1.35, 5.3, 0.0)]),
@@ -93,9 +93,13 @@ BUMPERS = {
     2: ['brody-putt'],
     4: ['garrett-putt', 'garrett-easy'],
     5: ['mike-knees'],
-    6: ['dm-eagle-a', 'dm-eagle-b'],
+    6: ['dm-eagle-a', 'dm-eagle-b', 'jonah-holeout'],
     7: ['tate-eagle'],
 }
+# a title over a bumper (image, from, to) and a short hold at its end so the
+# last words land before the next cut
+BUMP_TITLE = {7: ('eagle-title.png', 0.2, 5.2)}
+BUMP_HOLD = {7: 1.0}
 bumps = {}
 for n, clips in BUMPERS.items():
     out = f'{S}/bump{n}.mkv'
@@ -104,15 +108,22 @@ for n, clips in BUMPERS.items():
         inputs += ['-i', f'{I}/bumpers/{c}.mp4']
         fc.append(f'[{i}:v]fps={FPS},setsar=1,split[f{i}][g{i}]')
         fc.append(f'[g{i}]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,gblur=sigma=28,eq=brightness=-0.12:saturation=0.8[bg{i}]')
-        fc.append(f'[bg{i}][f{i}]overlay=(W-w)/2:0[p{i}]')
+        fc.append(f'[bg{i}][f{i}]overlay=(W-w)/2:0,setsar=1[p{i}]')
         fc.append(f'[{i}:a]aresample=48000,aformat=channel_layouts=stereo[q{i}]')
     k = len(clips)
     fc.append(''.join(f'[p{i}][q{i}]' for i in range(k)) + f'concat=n={k}:v=1:a=1[cv][ca]')
     L = sum(dur(f'{I}/bumpers/{c}.mp4') for c in clips)
-    N = round(L * FPS)
+    N = round((L + BUMP_HOLD.get(n, 0)) * FPS)
     inputs += ['-loop', '1', '-i', f'{S}/bug.png']
     fc.append(f'[{k}:v]format=rgba,trim=0:{L:.3f},setpts=PTS-STARTPTS,fade=t=in:st=0.2:d=0.3:alpha=1[bug]')
-    fc.append(f'[cv][bug]overlay=0:0:shortest=1,tpad=stop_mode=clone:stop_duration=1,trim=end_frame={N},setpts=PTS-STARTPTS,format=yuv420p[v]')
+    tv = 'cv'
+    if n in BUMP_TITLE:
+        img, t0, t1 = BUMP_TITLE[n]
+        inputs += ['-loop', '1', '-i', f'{I}/bumpers/{img}']
+        fc.append(f'[{k + 1}:v]format=rgba,trim=0:{L:.3f},setpts=PTS-STARTPTS,fade=t=in:st={t0}:d=0.3:alpha=1,fade=t=out:st={t1 - 0.3}:d=0.3:alpha=1[ttl]')
+        fc.append(f'[cv][ttl]overlay=0:0:shortest=1[cvt]')
+        tv = 'cvt'
+    fc.append(f'[{tv}][bug]overlay=0:0:shortest=1,tpad=stop_mode=clone:stop_duration={BUMP_HOLD.get(n, 0) + 1},trim=end_frame={N},setpts=PTS-STARTPTS,format=yuv420p[v]')
     fc.append(f'[ca]loudnorm=I=-17:TP=-2:LRA=9,aresample=48000,afade=t=in:d=0.12,apad,atrim=end_sample={N * 2000},asetpts=PTS-STARTPTS,afade=t=out:st={N / FPS - 0.25:.3f}:d=0.25[a]')
     run(['ffmpeg', '-v', 'error', '-y', *inputs, '-filter_complex', ';'.join(fc), '-map', '[v]', '-map', '[a]',
          '-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-c:a', 'pcm_s16le', out])
