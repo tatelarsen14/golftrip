@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 27 · After-pick lines';
+const APP_VERSION = 'Dec 27 · Captain lines';
 const app = document.getElementById('app');
 
 let store;
@@ -2725,7 +2725,7 @@ let clipsFetched = false;
 function prefetchClips() {
   if (clipsFetched) return;
   clipsFetched = true;
-  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after]);
+  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after?.src]);
   const urls = [...new Set([...Object.values(HIGHLIGHTS).flatMap((h) => [h.video, h.song]), ...voice].filter(Boolean))];
   urls.reduce((p, u) => p.then(() => fetch(u).then((r) => r.blob()).catch(() => {})), Promise.resolve());
 }
@@ -2734,6 +2734,8 @@ const songFor = (pid) => HIGHLIGHTS[pid]?.song || null;
 // His voice-over track (trips with DRAFT_VOICE): `cap` for the first captain
 // revealed (it starts with the opener), else his pick.
 const voiceFor = (pid, cap = false) => ACTIVE_TRIP.DRAFT_VOICE?.[pid]?.[cap ? 'cap' : 'pick'] || null;
+// The booth's line about him, after his walk-up song.
+const afterFor = (pid) => ACTIVE_TRIP.DRAFT_VOICE?.[pid]?.after || null;
 // One video element for the opening videos, unlocked by the same tap:
 // iPhones only let a video play with sound once it has been started from a
 // tap, so a fresh <video> for each clip came up black.
@@ -2958,10 +2960,11 @@ function mountReveal(el, item) {
     // theme comes back once the voice track ends.
     const song = () => {
       if (songFor(item.pid)) playSong(songFor(item.pid));
-      // Captains get a long moment on screen, so their song keeps going.
-      if (item.loopSong && (songFor(item.pid) || !item.voice)) loopTheme();
+      // Captains get a long moment on screen, so their song keeps going
+      // (unless the booth's line about him follows it).
+      if (item.loopSong && !item.after && (songFor(item.pid) || !item.voice)) loopTheme();
     };
-    if (!item.skipIntro && item.after) pendingAfter = item.after;
+    if (!item.skipIntro && item.after) pendingAfter = item.after.src;
     if (!item.skipIntro && item.voice) at(Math.max(0, item.voice.ms - 450 - Math.max(item.voice.drop, item.behind || 0)), song);
     else if (!item.skipIntro) song();
     if (!item.skipIntro) {
@@ -3072,7 +3075,13 @@ const CAPTAIN_STEP_MS = 28000; // each captain's moment (and the "picks first" c
 // With a scouting report to read first, a captain's moment runs longer.
 const captainMs = () => (ACTIVE_TRIP.DRAFT_KIT ? 40000 : CAPTAIN_STEP_MS);
 // A captain read aloud gets as long as his voice-over, plus time with his card.
-const capStepMs = (item) => (item?.voice ? item.voice.drop + 16000 : captainMs());
+// With a line from the booth after his song: the voice-over, the song, the
+// line, and a few seconds on his card.
+const capStepMs = (item) => {
+  if (!item?.voice) return captainMs();
+  const v = ACTIVE_TRIP.DRAFT_VOICE?.[item.pid] || {};
+  return item.after ? item.voice.ms + (v.songMs || 0) + item.after.ms + 6000 : item.voice.drop + 16000;
+};
 // Both captains' moments (the board waits for them before showing teams).
 const captainsMs = () => (draft.captains ? captainReveals().slice(0, 2).reduce((t, c) => t + capStepMs(c), 0) : 2 * captainMs());
 // The opening videos (trips with DRAFT_INTRO: the hype reel, then the
@@ -3641,9 +3650,9 @@ function captainReveals() {
     return f?.done ? `Shot ${f.gross} (${fmtToPar(f.toPar)}) on Friday` : 'Captain';
   };
   return [
-    { pid: c2, report: reportFor(c2), voice: voiceFor(c2, true), color: draftColor(1), kicker: 'The Buckle Up Draft', line1: 'Your Buckle Up<br>captains are…', line2: 'Captain No. 2',
+    { pid: c2, report: reportFor(c2), voice: voiceFor(c2, true), after: afterFor(c2), color: draftColor(1), kicker: 'The Buckle Up Draft', line1: 'Your Buckle Up<br>captains are…', line2: 'Captain No. 2',
       pill: 'Captain', selects: 'Captain', sub: sub(c2), music: true, seq: true, slowIntro: true, loopSong: true },
-    { pid: c1, report: reportFor(c1), voice: voiceFor(c1), color: draftColor(0), kicker: 'The Buckle Up Draft', line1: 'And the medalist…', line2: 'Captain No. 1',
+    { pid: c1, report: reportFor(c1), voice: voiceFor(c1), after: afterFor(c1), color: draftColor(0), kicker: 'The Buckle Up Draft', line1: 'And the medalist…', line2: 'Captain No. 1',
       pill: draft.manual ? 'Captain' : 'Medalist 🏅', selects: draft.manual ? 'Captain' : 'Medalist 🏅', sub: sub(c1), seq: true, slowIntro: true, loopSong: true },
     { title: `${esc(playerName(c1))} picks first`, sub: 'The draft is open.', color: draftColor(0), seq: true },
   ];
@@ -3704,7 +3713,7 @@ function pickReveal(n, { replay = false } = {}) {
   const roster = [draft.captains[team], ...draft.picks.slice(0, n + 1).filter((_, i) => i % 2 === team)];
   return {
     pid, report: replay ? null : reportFor(pid), voice: replay ? null : voiceFor(pid),
-    after: replay ? null : ACTIVE_TRIP.DRAFT_VOICE?.[pid]?.after || null, color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
+    after: replay ? null : afterFor(pid), color: draftColor(team), music: !replay, skipIntro: replay, slowIntro: true,
     kicker: `The Buckle Up Draft · Round ${Math.floor(n / 2) + 1}`,
     line1: `With the ${ordinal(n + 1)} pick<br>in the Buckle Up Draft…`,
     line2: `<b>${esc(draftTeamName(team))}</b> selects`,
