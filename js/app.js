@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 27 · DM walk-up song';
+const APP_VERSION = 'Dec 27 · Draft closing';
 const app = document.getElementById('app');
 
 let store;
@@ -2745,7 +2745,7 @@ let clipsFetched = false;
 function prefetchClips() {
   if (clipsFetched) return;
   clipsFetched = true;
-  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after?.src, ...(v.after?.cuts || []).map((c) => c.video || c.photo)]);
+  const voice = Object.values(ACTIVE_TRIP.DRAFT_VOICE || {}).flatMap((v) => [v.pick?.src, v.cap?.src, v.after?.src, ...(v.after?.cuts || []).map((c) => c.video || c.photo)]).concat(ACTIVE_TRIP.DRAFT_CLOSE?.src || []);
   const urls = [...new Set([...Object.values(HIGHLIGHTS).flatMap((h) => [h.video, h.song]), ...voice].filter(Boolean))];
   urls.reduce((p, u) => p.then(() => fetch(u).then((r) => r.blob()).catch(() => {})), Promise.resolve());
 }
@@ -2928,7 +2928,21 @@ function mountReveal(el, item) {
       <div class="rv-kicker">${esc(ACTIVE_TRIP.DRAFT_TITLE || 'The Buckle Up Draft')}</div>
       <div class="rv-teams-title">Your teams are set</div>
       <div class="rv-teams-cols">${col(0)}<div class="rv-teams-vs">vs</div>${col(1)}</div>
+      ${audioUnlocked ? '' : '<button class="rv-sound rv-teams-sound">🔊 Tap for sound</button>'}
     </div>`;
+    // No sound yet on this phone: a tap picks the booth's sign-off up where
+    // the room is (or the theme once it's over).
+    const t0 = Date.now() - (item.behind || 0);
+    el.querySelector('.rv-teams-sound')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.target.remove();
+      unlockAudio().then(() => {
+        const into = Date.now() - t0;
+        const close = ACTIVE_TRIP.DRAFT_CLOSE;
+        if (close && into < close.ms - 500) playSong(close.src, into);
+        else playTheme();
+      });
+    });
     return [];
   }
   if (item.title) {

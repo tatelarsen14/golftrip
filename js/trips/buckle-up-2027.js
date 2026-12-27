@@ -143,6 +143,10 @@ export const DRAFT_KIT = './trips/buckle-up-2027.draft.js';
 // throwing to the booth, the broadcast open with Jim Pantz and Nick Faldough
 // (2:51), then the captains. Banners: { banner: { kicker, title, sub, quiet }, ms }
 // (quiet: no theme under it).
+// The booth's sign-off over the teams banner, ending on "Welcome to the
+// [beep] show" (draft-kit/voiceover/close.py).
+export const DRAFT_CLOSE = { src: 'media/draft/vo/close.m4a', ms: 29000 };
+
 export const DRAFT_INTRO = [
   { banner: { kicker: 'Buckle Up Cup 2027', title: 'Welcome to the Buckle Up Draft', sub: 'St. George, Utah · January 15–18<br>🔊 Sound up' }, ms: 8000 },
   { video: 'media/draft/cup-2027-intro.mp4', ms: 59100 },
