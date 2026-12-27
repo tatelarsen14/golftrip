@@ -1889,7 +1889,16 @@ function courseCard(config, round, roundScores) {
 const fmtPar = (n) => (n === 0 ? 'E' : n > 0 ? `+${n}` : String(n));
 const courseShort = (round) => esc(round.course.replace('Torrey Pines ', ''));
 
-// Where a gross score would land among the pros' (lower is better).
+// His score on a hole for the pros' board: gross, less a stroke on the
+// hardest holes for a player with a handicap here (PROS.hcp).
+function proScore(round, p, h, v) {
+  const hcp = ACTIVE_TRIP.PROS?.hcp?.[p] || 0;
+  const si = HOLE_HANDICAPS?.[round.id]?.[h - 1];
+  return v - (hcp && si && si <= Math.round(hcp * holesOf(round).length / 18) ? 1 : 0);
+}
+const netTag = (p) => (ACTIVE_TRIP.PROS?.hcp?.[p] ? ` <small class="pro-net">net · ${ACTIVE_TRIP.PROS.hcp[p]}</small>` : '');
+
+// Where a score would land among the pros' (lower is better).
 function proRank(list, score) {
   return { pos: list.filter((s) => s < score).length + 1, tied: list.includes(score), of: list.length + 1 };
 }
@@ -1907,18 +1916,19 @@ function prosRoundCard(config, round, roundScores) {
   const rows = PLAYER_IDS.map((p) => {
     const sc = roundScores[p] || {};
     const played = holesOf(round).filter((h) => isScore(sc[h]));
-    if (!played.length) return `<div class="pro-line"><b>${esc(playerName(p))}</b><span class="muted">Not started</span></div>`;
-    const gross = played.reduce((a, h) => a + sc[h], 0);
+    const name = `<b>${esc(playerName(p))}${netTag(p)}</b>`;
+    if (!played.length) return `<div class="pro-line">${name}<span class="muted">Not started</span></div>`;
+    const gross = played.reduce((a, h) => a + proScore(round, p, h, sc[h]), 0);
     const vsPros = gross - played.reduce((a, h) => a + pro.avg[h - 1], 0);
     const vs = `${vsPros >= 0 ? '+' : ''}${vsPros.toFixed(1)} on the pros`;
     if (played.length < 18) {
-      return `<div class="pro-line"><b>${esc(playerName(p))}</b><span>${fmtPar(gross - played.reduce((a, h) => a + (pars[h] || 0), 0))} thru ${played.length} · ${vs}</span></div>`;
+      return `<div class="pro-line">${name}<span>${fmtPar(gross - played.reduce((a, h) => a + (pars[h] || 0), 0))} thru ${played.length} · ${vs}</span></div>`;
     }
     const r = proRank(list, gross);
     const beat = list.filter((s) => s > gross).length;
     const where = beat ? `✅ beat ${beat} pro${beat > 1 ? 's' : ''} · ${r.tied ? 'T' : ''}${ordinal(r.pos)} of ${r.of}`
       : gross > worst[pro.col] ? `❌ last of ${r.of}, ${gross - worst[pro.col]} behind ${esc(worst[0])}` : `❌ tied for last with ${esc(worst[0])}`;
-    return `<div class="pro-line"><b>${esc(playerName(p))}</b><span><b>${gross}</b> · ${where} · ${vs}</span></div>`;
+    return `<div class="pro-line">${name}<span><b>${gross}</b> · ${where} · ${vs}</span></div>`;
   }).join('');
   return `<div class="card pro-card">
     <div class="pro-title">🏌️ vs the ${esc(P.event)}</div>
@@ -1940,14 +1950,14 @@ function prosBoard(config, scores) {
   const ours = PLAYER_IDS.map((p) => {
     const s = rounds.map((r) => {
       const sc = scores[r.id]?.[p] || {};
-      return holesOf(r).every((h) => isScore(sc[h])) ? holesOf(r).reduce((a, h) => a + sc[h], 0) : null;
+      return holesOf(r).every((h) => isScore(sc[h])) ? holesOf(r).reduce((a, h) => a + proScore(r, p, h, sc[h]), 0) : null;
     });
     return { p, s, tot: s.every((x) => x != null) ? s.reduce((a, b) => a + b, 0) : null };
   });
   const list = pro36.map((r) => r.tot);
   const last = pro36[pro36.length - 1];
   const lines = ours.map((o) => {
-    const name = `<b>${esc(playerName(o.p))}</b>`;
+    const name = `<b>${esc(playerName(o.p))}${netTag(o.p)}</b>`;
     if (o.tot == null) {
       // What it takes on the other 18 to get past last place.
       const one = o.s.findIndex((x) => x != null);
@@ -1966,7 +1976,7 @@ function prosBoard(config, scores) {
   const open = ui.info === 'pros';
   let full = '';
   if (open) {
-    const all = [...pro36, ...ours.filter((o) => o.tot != null).map((o) => ({ name: playerName(o.p), s: o.s, tot: o.tot, us: true }))]
+    const all = [...pro36, ...ours.filter((o) => o.tot != null).map((o) => ({ name: `${playerName(o.p)}${ACTIVE_TRIP.PROS.hcp?.[o.p] ? ' (net)' : ''}`, s: o.s, tot: o.tot, us: true }))]
       .sort((a, b) => a.tot - b.tot || !!a.us - !!b.us);
     let cutDrawn = false;
     full = `<div class="pro-full">${all.map((r) => {
@@ -1981,7 +1991,7 @@ function prosBoard(config, scores) {
     <h2>vs the Pros 🏌️</h2>
     <div class="card pro-card">
       <div class="pro-title">Don't finish last at Torrey</div>
-      <p class="pro-sub">The pros at the ${esc(P.event)} played the South and the North for their first two rounds. Last of the ${pro36.length} was ${esc(last.name)} at ${last.tot} (${last.s.join('-')}). Beat him with your gross South + North: <b>${last.tot - 1} or better</b>.</p>
+      <p class="pro-sub">The pros at the ${esc(P.event)} played the South and the North for their first two rounds. Last of the ${pro36.length} was ${esc(last.name)} at ${last.tot} (${last.s.join('-')}). Beat him with your gross South + North: <b>${last.tot - 1} or better</b>.${Object.keys(P.hcp || {}).length ? ` ${Object.entries(P.hcp).map(([p, h]) => `${esc(playerName(p))} plays off his ${h}`).join(', ')} (net).` : ''}</p>
       ${lines}
       <button class="info-btn ${open ? 'on' : ''}" data-action="info" data-id="pros">${open ? 'Hide' : 'Show'} the full board ${open ? '▴' : '▾'}</button>
       ${full}

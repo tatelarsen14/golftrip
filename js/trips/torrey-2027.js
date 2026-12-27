@@ -82,10 +82,12 @@ const players = PLAYERS.map((p) => p.id);
 
 // The pros at the 2026 Farmers Insurance Open on the same two courses: each
 // round's card has their hole averages, and the South + North total goes on
-// their 36-hole board (gross).
+// their 36-hole board (gross, but Bracken net).
 import { EVENT, FIELD, HOLE_AVG } from './torrey-2027.farmers.js';
 export const PROS = {
   event: EVENT, short: "Farmers '26", field: FIELD, cut: 141,
+  // Bracken plays off his 12: a stroke on each of the 12 hardest holes a round.
+  hcp: { bracken: 12 },
   rounds: { south: { col: 1, avg: HOLE_AVG.south }, north: { col: 2, avg: HOLE_AVG.north } },
 };
 
