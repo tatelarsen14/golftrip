@@ -1247,3 +1247,19 @@ label.btn.disabled { opacity: .4; }
 .tv .rv-team-p b { font-size: 30px; }
 .tv .rv-team-p span { font-size: 16px; }
 .rv-teams-sound { position: absolute; top: calc(env(safe-area-inset-top) + 16px); right: 16px; }
+
+/* Against the pros (Torrey: the 2026 Farmers on the same courses). */
+.sc .pro-row th, .sc .pro-row td { color: #2f7d4f; font-size: 10.5px; font-style: italic; }
+.pro-card { padding: 14px; }
+.pro-title { font-weight: 800; font-size: 15px; margin-bottom: 4px; }
+.pro-sub { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+.pro-line { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line, rgba(0,0,0,.08)); font-size: 13px; }
+.pro-line > span { text-align: right; }
+.pro-line .muted { color: var(--muted); }
+.pro-card .info-btn { margin-top: 10px; }
+.pro-full { margin-top: 10px; max-height: 460px; overflow-y: auto; font-size: 12.5px; border-top: 1px solid var(--line, rgba(0,0,0,.08)); }
+.pro-full .pro-row { display: grid; grid-template-columns: 42px 1fr 60px 34px; gap: 6px; padding: 5px 2px; }
+.pro-full .pro-row:nth-child(even) { background: rgba(0,0,0,.025); }
+.pro-full .pro-row span:nth-child(3), .pro-full .pro-row span:nth-child(4) { text-align: right; font-variant-numeric: tabular-nums; }
+.pro-full .pro-row.us { background: #fff3c4; font-weight: 800; }
+.pro-cut { padding: 6px 2px; font-size: 11px; font-weight: 700; color: #b23b3b; border-top: 2px dashed #b23b3b; border-bottom: 2px dashed #b23b3b; text-align: center; }

@@ -80,6 +80,15 @@ export const DEFAULT_HCP = { tate: 3, garrett: 3, bracken: 12, bronson: 3 };
 const north = [4, 4, 3, 4, 5, 4, 4, 3, 5, 5, 4, 3, 4, 4, 3, 4, 5, 4];
 const players = PLAYERS.map((p) => p.id);
 
+// The pros at the 2026 Farmers Insurance Open on the same two courses: each
+// round's card has their hole averages, and the South + North total goes on
+// their 36-hole board (gross).
+import { EVENT, FIELD, HOLE_AVG } from './torrey-2027.farmers.js';
+export const PROS = {
+  event: EVENT, short: "Farmers '26", field: FIELD, cut: 141,
+  rounds: { south: { col: 1, avg: HOLE_AVG.south }, north: { col: 2, avg: HOLE_AVG.north } },
+};
+
 export const DEFAULT_CONFIG = {
   v: 2,
   teams: [],
