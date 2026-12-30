@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 27 · vs the Pros';
+const APP_VERSION = 'Dec 30 · Buckle Up logo';
 const app = document.getElementById('app');
 
 let store;
@@ -3000,6 +3000,9 @@ function careerLine(pid) {
 // on the finished reveal (a phone that joins late, or a rewatch).
 // item: { pid, color, kicker, line1, line2, pill, selects, sub, roster, skipIntro }
 //    or a title card: { title, sub, color }. Returns the timers to cancel.
+// The trip's logo, where it has one (LOGO in the trip file).
+const logoImg = (cls) => (ACTIVE_TRIP.LOGO ? `<img class="${cls}" src="${ACTIVE_TRIP.LOGO}" alt="">` : '');
+
 function mountReveal(el, item) {
   const soundBtn = () => (audioUnlocked ? '🎵 Draft theme' : '🔊 Tap for music');
   el.style.setProperty('--c', item.color || '#16402b');
@@ -3047,6 +3050,7 @@ function mountReveal(el, item) {
       </div>`;
     };
     el.innerHTML = `<div class="rv-teams${item.behind > 8000 ? ' rv-settled' : ''}">
+      ${logoImg('rv-logo rv-logo-teams')}
       <div class="rv-kicker">${esc(ACTIVE_TRIP.DRAFT_TITLE || 'The Buckle Up Draft')}</div>
       <div class="rv-teams-title">Your teams are set</div>
       <div class="rv-teams-cols">${col(0)}<div class="rv-teams-vs">vs</div>${col(1)}</div>
@@ -3070,6 +3074,7 @@ function mountReveal(el, item) {
   if (item.title) {
     el.innerHTML = `<div class="rv-intro show-all ${item.banner ? 'rv-banner' : ''}">
       ${item.banner && !audioUnlocked ? '<button class="rv-sound rv-reel-sound">🔊 Tap for sound</button>' : ''}
+      ${logoImg('rv-logo')}
       <div class="rv-kicker">${item.kicker || 'The Buckle Up Draft'}</div>
       <div class="rv-l1 show">${item.title}</div>
       <div class="rv-l2 show">${item.sub || ''}</div>
@@ -3098,6 +3103,7 @@ function mountReveal(el, item) {
   const voiceBtn = item.voice && !item.skipIntro ? `<button class="rv-sound rv-reel-sound rv-voice-sound" ${audioUnlocked ? 'hidden' : ''}>🔊 Tap for sound</button>` : '';
   el.innerHTML = `
     <div class="rv-intro ${item.skipIntro ? 'gone' : ''} ${rep ? 'with-report' : ''}">
+      ${logoImg('rv-logo rv-logo-sm')}
       <div class="rv-kicker">${item.kicker || 'The Buckle Up Draft'}</div>
       <div class="rv-l1">${item.line1 || ''}</div>
       <div class="rv-l2">${item.line2 || ''}<span class="rv-dots"><span>.</span><span>.</span><span>.</span></span></div>
@@ -4134,7 +4140,7 @@ function render() {
   app.dataset.tab = tab[0];
   app.innerHTML = `
     <header class="top">
-      <div class="brand"><div class="wordmark ${TRIP.name.length > 12 ? 'long' : ''}">${esc(TRIP.name)}</div><div class="tagline">${esc(TRIP.short)} · ${esc(TRIP.shortDates)}</div></div>
+      <div class="brand">${logoImg('brand-logo')}<div class="wordmark ${TRIP.name.length > 12 ? 'long' : ''}">${esc(TRIP.name)}</div><div class="tagline">${esc(TRIP.short)} · ${esc(TRIP.shortDates)}</div></div>
       <button class="me-chip" data-action="change-me" aria-label="Change name">${sync}<span>${who}</span><span class="caret">▾</span></button>
     </header>
     ${locked() ? finalStrip() : ''}

@@ -143,6 +143,10 @@ export const DRAFT_KIT = './trips/buckle-up-2027.draft.js';
 // throwing to the booth, the broadcast open with Jim Pantz and Nick Faldough
 // (2:51), then the captains. Banners: { banner: { kicker, title, sub, quiet }, ms }
 // (quiet: no theme under it).
+// The Buckle Up logo: the header, the draft room's title cards, each pick's
+// intro and the teams banner.
+export const LOGO = 'media/brand/buckle-up-logo-512.png';
+
 // The booth's sign-off over the teams banner, ending on "Welcome to the
 // [beep] show" (draft-kit/voiceover/close.py).
 export const DRAFT_CLOSE = { src: 'media/draft/vo/close.m4a', ms: 29000 };

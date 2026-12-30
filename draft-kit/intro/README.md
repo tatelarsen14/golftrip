@@ -22,10 +22,10 @@ Course cutaways (broll/): all four from full-size course photos (Sand Hollow and
 ## Final cut
 `media/draft/cup-2027-booth.mp4` (2:00), played in the draft room right after
 the hype reel (`DRAFT_INTRO` in the trip file). Built by `edit/build.py`:
-trims each shot, bridges the first joins with course shots, alternates wide and tight angles, sweeps a Buckle Up stinger over two cuts, cuts to each player's swing (name tag + stat) and to the four
+trims each shot, bridges the first joins with course shots, alternates wide and tight angles, sweeps a Buckle Up logo stinger over two cuts, cuts to each player's swing (name tag + stat) and to the four
 courses while the announcers talk, blends the shots, adds a soft piano bed
 (`edit/piano.py`, composed here, ducks under the talking), and ends on the
-"THE BUCKLE UP DRAFT" title card. Graphics: `edit/gfx.html` + `edit/gfx.mjs`.
+"THE BUCKLE UP DRAFT" title card under the logo, with the logo as the corner badge throughout. Graphics: `edit/gfx.html` + `edit/gfx.mjs` and `edit/stinger.mjs`, logo from `edit/logo-1024.png`.
 
 ## Highlight bumpers
 

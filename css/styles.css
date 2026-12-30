@@ -1264,3 +1264,17 @@ label.btn.disabled { opacity: .4; }
 .pro-full .pro-row.us { background: #fff3c4; font-weight: 800; }
 .pro-cut { padding: 6px 2px; font-size: 11px; font-weight: 700; color: #b23b3b; border-top: 2px dashed #b23b3b; border-bottom: 2px dashed #b23b3b; text-align: center; }
 .pro-net { display: block; font-weight: 600; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+
+/* The trip's logo (Buckle Up). */
+.brand:has(> .brand-logo) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; }
+.brand-logo { grid-row: span 2; width: 40px; height: 40px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+.rv-logo { width: 128px; height: 128px; margin-bottom: 16px; filter: drop-shadow(0 8px 22px rgba(0,0,0,.5)); animation: rv-logo-in .8s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rv-logo-sm { width: 68px; height: 68px; margin-bottom: 12px; }
+.with-report .rv-logo-sm { width: 52px; height: 52px; margin-bottom: 8px; }
+.rv-logo-teams { width: 96px; height: 96px; margin-bottom: 2px; }
+@keyframes rv-logo-in { from { opacity: 0; transform: scale(.6) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.rv-settled .rv-logo { animation: none; }
+.tv .rv-logo { width: clamp(128px, 14vw, 260px); height: auto; }
+.tv .rv-logo-sm { width: clamp(68px, 7vw, 130px); }
+.tv .rv-logo-teams { width: clamp(96px, 9vw, 170px); }
+.brand:has(> .brand-logo) .tagline { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .06em; }
