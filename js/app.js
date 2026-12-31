@@ -1903,11 +1903,11 @@ function proRank(list, score) {
   return { pos: list.filter((s) => s < score).length + 1, tied: list.includes(score), of: list.length + 1 };
 }
 
-// The four of us as one team: the best score on each hole (Bracken's net),
-// counted once all four have it.
+// The four of us as one team: the best gross score on each hole (no
+// strokes for anyone), counted once all four have it.
 function bestBall(round, roundScores) {
   const holes = holesOf(round).filter((h) => PLAYER_IDS.every((p) => isScore(roundScores[p]?.[h])));
-  const tot = holes.reduce((a, h) => a + Math.min(...PLAYER_IDS.map((p) => proScore(round, p, h, roundScores[p][h]))), 0);
+  const tot = holes.reduce((a, h) => a + Math.min(...PLAYER_IDS.map((p) => roundScores[p][h])), 0);
   return { holes, tot, done: holes.length === holesOf(round).length };
 }
 
@@ -2015,7 +2015,7 @@ function prosBoard(config, scores) {
   }
   const team = `<div class="pro-team-box">
       <div class="pro-title">🤝 Can we make the cut?</div>
-      <p class="pro-sub">All four of us as one team, best ball: the low score on each hole${Object.keys(P.hcp || {}).length ? ` (${Object.keys(P.hcp).map((p) => esc(playerName(p))).join(', ')} net)` : ''}, South + North. The ${esc(P.short)} cut was <b>${P.cut} (${fmtPar(P.cut - par)})</b>.</p>
+      <p class="pro-sub">All four of us as one team, best ball: the low gross score on each hole (no strokes), South + North. The ${esc(P.short)} cut was <b>${P.cut} (${fmtPar(P.cut - par)})</b>.</p>
       <div class="pro-line pro-team"><b>Best ball</b><span>${teamLine}</span></div>
     </div>`;
   // The full board, with us slotted in.
