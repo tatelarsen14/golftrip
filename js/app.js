@@ -20,7 +20,7 @@ const ORGANIZER = 'tate';
 const PLAYER_IDS = PLAYERS.map((p) => p.id);
 const SKIN_STAKE = 5;
 // Shown at the bottom of the Trip tab, to check a phone has the latest version.
-const APP_VERSION = 'Dec 30 · Buckle Up logo';
+const APP_VERSION = 'Dec 31 · Torrey best ball';
 const app = document.getElementById('app');
 
 let store;
@@ -1903,6 +1903,14 @@ function proRank(list, score) {
   return { pos: list.filter((s) => s < score).length + 1, tied: list.includes(score), of: list.length + 1 };
 }
 
+// The four of us as one team: the best score on each hole (Bracken's net),
+// counted once all four have it.
+function bestBall(round, roundScores) {
+  const holes = holesOf(round).filter((h) => PLAYER_IDS.every((p) => isScore(roundScores[p]?.[h])));
+  const tot = holes.reduce((a, h) => a + Math.min(...PLAYER_IDS.map((p) => proScore(round, p, h, roundScores[p][h]))), 0);
+  return { holes, tot, done: holes.length === holesOf(round).length };
+}
+
 // Each of us on this course against every pro's round on it.
 function prosRoundCard(config, round, roundScores) {
   const P = ACTIVE_TRIP.PROS;
@@ -1930,10 +1938,23 @@ function prosRoundCard(config, round, roundScores) {
       : gross > worst[pro.col] ? `❌ last of ${r.of}, ${gross - worst[pro.col]} behind ${esc(worst[0])}` : `❌ tied for last with ${esc(worst[0])}`;
     return `<div class="pro-line">${name}<span><b>${gross}</b> · ${where} · ${vs}</span></div>`;
   }).join('');
+  const bb = bestBall(round, roundScores);
+  let team = '';
+  if (bb.holes.length) {
+    const toPar = bb.tot - bb.holes.reduce((a, h) => a + (pars[h] || 0), 0);
+    const vs = bb.tot - bb.holes.reduce((a, h) => a + pro.avg[h - 1], 0);
+    let where = `${fmtPar(toPar)} thru ${bb.holes.length}`;
+    if (bb.done) {
+      const r = proRank(list, bb.tot);
+      where = `<b>${bb.tot}</b> (${fmtPar(toPar)}) · ${r.tied ? 'T' : ''}${ordinal(r.pos)} of ${r.of}`;
+    }
+    team = `<div class="pro-line pro-team"><b>🤝 Best ball</b><span>${where} · ${vs >= 0 ? '+' : ''}${vs.toFixed(1)} on the pros</span></div>`;
+  }
   return `<div class="card pro-card">
     <div class="pro-title">🏌️ vs the ${esc(P.event)}</div>
     <p class="pro-sub"><b>Beat a pro: ${worst[pro.col] - 1} or better.</b> ${list.length} pro rounds on the ${courseShort(round)}: average ${avg.toFixed(1)}, best ${best[pro.col]} (${esc(best[0])}), worst ${worst[pro.col]} (${esc(worst[0])}). The ${esc(P.short)} row is their average on each hole.</p>
     ${rows}
+    ${team}
   </div>`;
 }
 
@@ -1972,11 +1993,37 @@ function prosBoard(config, scores) {
       : o.tot > last.tot ? `❌ dead last, ${o.tot - last.tot} back of ${esc(last.name)}` : `❌ tied for last with ${esc(last.name)}`;
     return `<div class="pro-line">${name}<span><b>${o.tot}</b> (${fmtPar(o.tot - par)}) · ${where}</span></div>`;
   }).join('');
+  // The four of us as one best-ball team: can we make the cut?
+  const bbs = rounds.map((r) => bestBall(r, scores[r.id] || {}));
+  const bbTot = bbs.every((b) => b.done) ? bbs[0].tot + bbs[1].tot : null;
+  const bbHoles = bbs.reduce((a, b) => a + b.holes.length, 0);
+  let teamLine;
+  if (bbTot != null) {
+    const r = proRank(list, bbTot);
+    teamLine = bbTot <= P.cut
+      ? `<b>${bbTot}</b> (${fmtPar(bbTot - par)}) · ✅ made the cut! ${r.tied ? 'T' : ''}${ordinal(r.pos)} of ${r.of}`
+      : `<b>${bbTot}</b> (${fmtPar(bbTot - par)}) · ❌ missed the cut by ${bbTot - P.cut} · ${r.tied ? 'T' : ''}${ordinal(r.pos)} of ${r.of}`;
+  } else if (!bbHoles) {
+    teamLine = `<span class="muted">Needs ${P.cut} or better over the 36</span>`;
+  } else {
+    const parThru = rounds.reduce((a, r, i) => a + bbs[i].holes.reduce((x, h) => x + (config.pars?.[r.id]?.[h] || 0), 0), 0);
+    const thru = bbs[0].tot + bbs[1].tot;
+    const done = bbs.findIndex((b) => b.done);
+    teamLine = done >= 0 && !bbs[1 - done].holes.length
+      ? `${bbs[done].tot} on the ${courseShort(rounds[done])} · <b>needs ${P.cut - bbs[done].tot} or better on the ${courseShort(rounds[1 - done])}</b>`
+      : `${fmtPar(thru - parThru)} thru ${bbHoles} · the cut is ${fmtPar(P.cut - par)}`;
+  }
+  const team = `<div class="pro-team-box">
+      <div class="pro-title">🤝 Can we make the cut?</div>
+      <p class="pro-sub">All four of us as one team, best ball: the low score on each hole${Object.keys(P.hcp || {}).length ? ` (${Object.keys(P.hcp).map((p) => esc(playerName(p))).join(', ')} net)` : ''}, South + North. The ${esc(P.short)} cut was <b>${P.cut} (${fmtPar(P.cut - par)})</b>.</p>
+      <div class="pro-line pro-team"><b>Best ball</b><span>${teamLine}</span></div>
+    </div>`;
   // The full board, with us slotted in.
   const open = ui.info === 'pros';
   let full = '';
   if (open) {
-    const all = [...pro36, ...ours.filter((o) => o.tot != null).map((o) => ({ name: `${playerName(o.p)}${ACTIVE_TRIP.PROS.hcp?.[o.p] ? ' (net)' : ''}`, s: o.s, tot: o.tot, us: true }))]
+    const all = [...pro36, ...ours.filter((o) => o.tot != null).map((o) => ({ name: `${playerName(o.p)}${ACTIVE_TRIP.PROS.hcp?.[o.p] ? ' (net)' : ''}`, s: o.s, tot: o.tot, us: true })),
+      ...(bbTot != null ? [{ name: 'Us (best ball)', s: bbs.map((b) => b.tot), tot: bbTot, us: true }] : [])]
       .sort((a, b) => a.tot - b.tot || !!a.us - !!b.us);
     let cutDrawn = false;
     full = `<div class="pro-full">${all.map((r) => {
@@ -1993,6 +2040,7 @@ function prosBoard(config, scores) {
       <div class="pro-title">Don't finish last at Torrey</div>
       <p class="pro-sub">The pros at the ${esc(P.event)} played the South and the North for their first two rounds. Last of the ${pro36.length} was ${esc(last.name)} at ${last.tot} (${last.s.join('-')}). Beat him with your gross South + North: <b>${last.tot - 1} or better</b>.${Object.keys(P.hcp || {}).length ? ` ${Object.entries(P.hcp).map(([p, h]) => `${esc(playerName(p))} plays off his ${h}`).join(', ')} (net).` : ''}</p>
       ${lines}
+      ${team}
       <button class="info-btn ${open ? 'on' : ''}" data-action="info" data-id="pros">${open ? 'Hide' : 'Show'} the full board ${open ? '▴' : '▾'}</button>
       ${full}
     </div>
